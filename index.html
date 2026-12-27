@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Bakı: Açıq Dünya</title>
+<meta name="description" content="Brauzerdə açıq mənbəli Bakı oyunu: real küçələrdə gəz, istənilən maşına min.">
+<meta property="og:title" content="Bakı: Açıq Dünya">
+<meta name="theme-color" content="#17303a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c5 8 8 12 8 18a8 8 0 0 1-16 0c0-6 3-10 8-18z' fill='%23d8423a'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/","cannon-es":"./vendor/cannon-es.js"}}</script>
+<script src="vendor/nipplejs.js"></script>
+<script type="module" src="src/main.js"></script>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+  <canvas id="map" width="340" height="340"></canvas>
+  <div id="top"><span id="clock"></span><button id="mute">Səs: var</button></div>
+  <div id="speed" hidden><b id="kmh">0</b> km/saat <i id="gear">1</i></div>
+  <div id="hint" hidden></div>
+  <div id="stick"></div>
+  <div id="buttons"><button data-act="use">Maşın</button><button data-act="jump">Tullan / Əyləc</button><button data-act="horn">Siqnal</button><button data-act="view">Kamera</button><button data-act="reset">Yola qayıt</button></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="menu">
+  <h1>Bakı</h1>
+  <p>Real küçələr, istədiyin maşın, heç bir qayda.</p>
+  <button id="play" disabled>Oyna</button>
+  <div id="load"><div id="bar"></div></div>
+  <div id="status">Yüklənir</div>
+  <dl class="keys"><dt>WASD</dt><dd>hərəkət, sürmək</dd><dt>F</dt><dd>maşına min, düş</dd><dt>Shift</dt><dd>qaç</dd><dt>Boşluq</dt><dd>tullan, əl əyləci</dd><dt>H</dt><dd>siqnal</dd><dt>V, M, N, R</dt><dd>kamera, xəritə, vaxt, yola qayıt</dd></dl>
+</div>
+<div id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · <a href="CREDITS.md" target="_blank">Müəlliflər</a></div>
+</body>
+</html>
