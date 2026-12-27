@@ -1,5 +1,6 @@
 // Xəritə: OpenStreetMap datasından (ODbL) binalar, yollar, sahil, parklar.
 // Fayl formatı assets/map/README.md-də yazılıb. Başqa şəhər üçün baku.json-u dəyişmək kifayətdir.
+import { soak } from '../lib/wet.js';
 import * as THREE from 'three';
 import { uniform, texture, positionWorld, normalMap, vec2, vec3, float, mix, smoothstep, mx_fractal_noise_float, fract, step, uv } from 'three/tsl';
 import { asphalt as asphaltTex, paving, water, leaves, facade, shops, tex, canvas, normalFrom } from '../lib/textures.js';
@@ -157,13 +158,13 @@ export default {
     for (const [k, rs] of d.areas) { if (k === 0) continue; const q = rs.map(ring); paint.push([k, q]); if (k === 2) greens.push(q[0]); }
     this.greens = greens; this.findLots(greens, chunk, asphalt, line); this.pickSalon(); this.findRamps();
 
-    const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), mats = {}; this.glowMats = [];
+    const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), wetStd = (o, w) => soak(new THREE.MeshStandardNodeMaterial({ vertexColors: true, ...o }), w), mats = {}; this.glowMats = [];
     const wallMat = (t, o = {}) => { const m = std({ map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, emissiveMap: t.emissiveMap, metalness: 1, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0, side: THREE.DoubleSide, ...o }); this.glowMats.push(m); return m; };
     for (let k = 0; k < 3; k++) mats['w' + k] = wallMat(facade(k)); mats.shop = wallMat(shops()); mats.roof = std({ roughness: 0.85, side: THREE.DoubleSide });
-    this.roadMat = mats.road = std({ ...asphaltTex(), roughness: 1 }); mats.side = std({ ...paving(), roughness: 0.75 }); mats.line = std({ roughness: 0.55 });
+    this.roadMat = mats.road = wetStd({ ...asphaltTex(), roughness: 1 }, { dark: 0.55 }); mats.side = wetStd({ ...paving(), roughness: 0.75 }, { pool: 0.6, dark: 0.4 }); mats.line = wetStd({ roughness: 0.55 }, { dark: 0.2 });
     const detail = tex(canvas(512, 512, (g) => { g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 26000; i++) { const v = 70 + Math.random() * 130; g.fillStyle = `rgba(${v},${v},${v},.35)`; g.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1 + Math.random() * 3); } }), false);
     const groundMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); groundMat.colorNode = texture(this.groundTexture(paint, 4096)).rgb.mul(texture(detail, positionWorld.xz.div(5)).r.mul(1.1).add(0.45)).mul(texture(detail, positionWorld.xz.div(47)).r.mul(0.7).add(0.65));
-    this.relief(scene, groundMat, base);
+    soak(groundMat, { pool: 0, dark: 0.35, film: 0.6 }); this.relief(scene, groundMat, base);
     for (const c of chunks.values()) for (const k in mats) { const m = c[k].mesh(mats[k]); if (!m) continue; m.receiveShadow = true; m.castShadow = k[0] === 'w' || k === 'shop' || k === 'roof'; scene.add(m); }
     this.time = uniform(0); const wn = water(), seaMat = new THREE.MeshStandardNodeMaterial({ color: 0x07303c, roughness: 0.09, metalness: 0.25 }), wu = positionWorld.xz.div(26);
     const n1 = texture(wn, wu.add(vec2(this.time.mul(0.018), this.time.mul(0.011)))).rgb, n2 = texture(wn, wu.mul(2.7).sub(vec2(this.time.mul(0.03), this.time.mul(0.014)))).rgb; seaMat.normalNode = normalMap(n1.add(n2).mul(0.5), vec2(0.55));

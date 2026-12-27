@@ -32,7 +32,7 @@ export default {
 
   gather(lot) { // tamaşaçılar və yerdəki məşəllər
     this.scatter(); this.crowdAt = lot; const p = this.core.get('player'), city = this.core.get('city'), { scene } = this.core.get('render'), geo = (this.flareGeo ??= new THREE.CapsuleGeometry(0.025, 0.3, 6, 16).rotateZ(Math.PI / 2));
-    for (let i = 0; i < CROWD; i++) { const s = i % 2 ? 1 : -1, [x, z] = lot.at(s * (10.6 + (i % 3) * 1.1 + Math.sin(i * 7) * 0.4), lot.gap + 8 + ((i * 5) % CROWD) * 1.4), h = new Human(scene, p.gltf, p.clips, 1 + ((i * 5) % 11)); h.x = x; h.z = z; h.root.position.set(x, city.height(x, z) - 0.02, z); h.play('idle'); h.mixer.update(i * 0.7); this.crowd.push(h); }
+    for (let i = 0; i < CROWD; i++) { const s = i % 2 ? 1 : -1, [x, z] = lot.at(s * (10.6 + (i % 3) * 1.1 + Math.sin(i * 7) * 0.4), lot.gap + 8 + ((i * 5) % CROWD) * 1.4), h = new Human(scene, 1 + ((i * 5) % 11)); h.x = x; h.z = z; h.root.position.set(x, city.height(x, z), z); h.play(i % 3 ? 'idle' : 'cheer'); h.mixer.update(i * 0.7); this.crowd.push(h); }
     this.spots = []; for (const [u, v] of [[-4.5, lot.gap - 0.6], [4.5, lot.gap - 0.6], [-14, lot.gap + 1], [14, lot.gap + 1], [-14, lot.gap + lot.D - 1], [14, lot.gap + lot.D - 1]]) { const [x, z] = lot.at(u, v), y = city.height(x, z), m = new THREE.Mesh(geo, this.flareMat); m.position.set(x, y + 0.04, z); m.rotation.y = u + v; this.flares.add(m); this.spots.push([x, y + 0.7, z, 0xff4a1c, 0.16]); }
     city.lampSpots.push(...this.spots);
   },

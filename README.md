@@ -43,3 +43,9 @@ Lisenziya: GPL-3.0. Üçüncü tərəf hissələri: [CREDITS.md](CREDITS.md).
 
 ## Maşın modelləri
 Modellər açıq lisenziyalıdır (CC BY 4.0), müəlliflər `CREDITS.md`-dədir. `tools/cars.mjs` onları oyun formatına çevirir: marka loqolarını silir, uydurma nişan və nömrə qoyur, 3 detal səviyyəsi yaradır. Yeni maşın üçün oraya bir bənd, `src/lib/carModel.js`-də `TYPES`-a bir sətir əlavə et.
+
+## Personajlar
+
+Adamlar MakeHuman (CC0) ilə qurulur. Menyudakı "Personajını yarat" düyməsi və ya oyunda `C` MakeHuman qurucusunu brauzerin içində açır: cins, yaş, əzələ, çəki, boy, üz, saç, geyim. Seçim brauzerdə yadda qalır. `src/lib/makehuman.js` həm oyunda, həm də piyadaları hazırlayan `tools/people.mjs`-də işləyir; datanı `tools/makehuman-data.mjs` toplayır.
+
+`K` kino kameranı, `Y` yağışı açıb-bağlayır.

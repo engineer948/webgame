@@ -96,7 +96,7 @@ export default {
   update() {
     setLights(this.core.get('sky').night);
     for (const v of this.list) {
-      v.setBrake(!!v.braking); v.setDriver(v === this.driven || !!v.ai); v.group.position.copy(v.body.position); v.group.quaternion.copy(v.body.quaternion);
+      v.setBrake(!!v.braking); v.setDriver(v === this.driven || !!v.ai, v === this.driven && this.core.has('player') ? this.core.get('player').man.body : null); v.group.position.copy(v.body.position); v.group.quaternion.copy(v.body.quaternion);
       v.wheels.forEach((w, i) => {
         const info = v.ray.wheelInfos[i], s = v.spots[i]; w.position.y = s.y + REST - 0.075 - Math.max(REST - 0.25, Math.min(REST + 0.08, info.suspensionLength));
         w.rotation.set(s.front ? v.speedRoll ?? v.spin : v.spin, s.front ? (v.counter ?? 0) + info.steering : 0, 0, 'YXZ');

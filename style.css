@@ -34,3 +34,14 @@ h1{margin:0;font-size:clamp(56px,13vw,150px);line-height:.9;font-weight:800;lett
 #gain{position:fixed;right:16px;top:56px;font-size:20px;font-weight:700;color:#a8f0b8;opacity:0;transition:opacity .25s;text-shadow:0 2px 8px #000c}#gain.on{opacity:1}#gain.minus{color:#ff9d8f}
 #stars{position:fixed;right:16px;top:88px;font-size:30px;line-height:1;color:#ffd23f;letter-spacing:2px;text-shadow:0 2px 8px #000c}#stars.cool{opacity:.35}
 #job{position:fixed;left:16px;top:14px;background:#000a;padding:8px 14px;border-radius:6px;font-weight:700}
+
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.go #play{margin:0}#make{padding:14px 24px;font-size:18px;font-weight:700;background:#ffffff26;border-radius:6px}#make:hover{background:#ffffff40}#make:disabled{opacity:.5;cursor:wait}
+.making #menu,.making #hud,.making #credit{display:none}
+#creator{position:fixed;right:0;top:0;bottom:0;width:min(400px,100vw);display:flex;flex-direction:column;gap:12px;padding:20px;background:#10242cf0;overflow:hidden}
+#creator h2{margin:0;font-size:30px;line-height:1}#creator button{background:#ffffff1f;border-radius:6px;padding:9px 12px;font-weight:600}#creator button:hover{background:#ffffff38}#creator button.on,#creator button.main{background:#d8423a}
+#creator .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#creator .rows{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:6px}
+#creator .row{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:10px;font-size:15px;flex:none}#creator input[type=range]{width:100%;accent-color:#d8423a}#creator select{font:inherit;width:100%;padding:8px;color:#fff;background:#1d3a45;border:0;border-radius:6px}
+#creator .dots{display:flex;flex-wrap:wrap;gap:6px}#creator .dots:not(.wide) button,#creator .dots input{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #ffffff55;line-height:1}#creator .dots:not(.wide) button.on{border-color:#ffd9a0;box-shadow:0 0 0 2px #ffd9a0}#creator .dots input{overflow:hidden;background:none;cursor:pointer}#creator .dots.wide button{flex:1}
+#mkinfo{font-size:13px;opacity:.75;min-height:1.4em}#creator .end{display:grid;grid-template-columns:auto auto 1fr;gap:8px}
+
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;background:#000;z-index:1;pointer-events:none;transition:height .5s}body::before{top:0}body::after{bottom:0}.cine::before,.cine::after{height:11vh}.cine #map,.cine #top,.cine #stars,.cine #speed{display:none}#toast,#speed,#hint,#job,#race,#drift{z-index:2}

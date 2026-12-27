@@ -1,9 +1,8 @@
 // Piyada və maşına minmə. Animasiya vəziyyətləri və sürət yayı Sketchbook-un
 // Character sinfindən (MIT, (c) 2020 swift502) uyğunlaşdırılıb.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Spring } from '../core/spring.js';
-import { Human, retarget } from '../lib/human.js';
+import { Human, loadPeople, makeBody } from '../lib/human.js';
 const START = { x: 900, z: -330 };
 
 export default {
@@ -11,8 +10,8 @@ export default {
   requires: ['render', 'input', 'city', 'vehicles', 'camera', 'sky'],
   async init(core) {
     this.core = core; const { scene } = core.get('render');
-    const gltf = await new GLTFLoader().loadAsync('assets/models/boxman.glb'); this.gltf = gltf;
-    this.clips = retarget(gltf.animations); this.man = new Human(scene, gltf, this.clips, 0);
+    await loadPeople(); this.man = new Human(scene, 0); this.look = null; try { this.look = JSON.parse(localStorage.getItem('me')); } catch { /* köhnə qeyd */ }
+    if (this.look) try { this.man.wear(await makeBody(this.look)); } catch (e) { console.warn('Öz personajın qurulmadı', e); }
     const r = core.get('city').nearestRoad(START.x, START.z, (e) => e.main);
     this.pos = new THREE.Vector3(r.x + 6, 0, r.z); this.pos.y = core.get('city').height(this.pos.x, this.pos.z); core.get('city').pushOut(this.pos, 0.5);
     this.vy = 0; this.heading = r.heading; this.vehicle = null; this.vx = new Spring(60, 50, 0.8); this.vz = new Spring(60, 50, 0.8);
@@ -82,7 +81,7 @@ export default {
     if (this.vehicle) { const v = this.vehicle, q = v.body.quaternion; this.pos.copy(v.body.position); this.heading = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)); }
     else {
       const m = this.man; m.root.position.copy(this.pos); m.root.rotation.set(0, this.heading, 0);
-      m.play(!this.grounded ? (this.vy > 0 ? 'jump_running' : 'falling') : this.speed > 6 ? 'sprint' : this.speed > 0.6 ? 'run' : 'idle');
+      m.play(!this.grounded ? (this.vy > 0 ? 'jump_running' : 'falling') : this.speed > 6 ? 'sprint' : this.speed > 0.6 ? 'run' : 'idle'); if (m.name === 'run' || m.name === 'sprint') m.action.timeScale = Math.max(0.6, this.speed / (m.name === 'run' ? 3.7 : 6.4));
     }
     this.man.mixer.update(dt);
     if ((this.safeAt -= dt) < 0) { // dənizə düşəni son quru nöqtəyə qaytarır

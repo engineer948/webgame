@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { attribute, uniform, vec3 } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { sitter, person } from './human.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { finish, merge, tube, ball, partsMaterial } from './shape.js';
+import { merge, partsMaterial } from './shape.js';
 export const RIDE = 0.62;       // kuzov mərkəzinin yerdən hündürlüyü
 export const MAN_SCALE = 1.7;   // personajı real boya gətirir
 // l, w, belt, roof, cab: toqquşma qutuları; axle, track, r: təkərlər; head: sürücünün başı, hand: sükan [y, z]
@@ -50,13 +51,6 @@ export const flash = (t) => { const a = Math.floor(t * 7) % 2; mats.red.emissive
 export const setLights = (n) => { if (made.taxi) made.taxi.emissiveIntensity = 0.15 + n * 1.6; night.head.value = 0.25 + n * 6; night.tail.value = 0.2 + n * 2.2; for (const [m, k] of glowing) m.emissiveIntensity = k === 'brake' ? 7 : night[k].value * 1.4; };
 const paint = (c) => { if (!paints.has(c)) paints.set(c, new THREE.MeshPhysicalMaterial({ color: c, metalness: 0.3, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.03, side: THREE.DoubleSide })); return paints.get(c); };
 
-function driver(t) { return once('man' + t.model, () => { // sürücü: şüşədən görünür
-  const P = [], dv = (g, c, r = 0.7) => P.push(finish(g, c, 0, r)), [sx, hy, dz] = t.head, [wy, wz] = t.hand, SK = 0xd9a07a, CL = 0x23252b;
-  dv(ball(0.082, 0.112, 0.098, sx, hy, dz, 40, 30), SK, 0.55); dv(new THREE.SphereGeometry(0.1, 36, 20, 0, Math.PI * 2, 0, 1.75).scale(0.95, 1.12, 1.06).rotateX(-0.4).translate(sx, hy + 0.018, dz - 0.008), 0x17120f, 0.8); dv(ball(0.013, 0.024, 0.02, sx, hy - 0.012, dz + 0.1, 16, 12), SK, 0.55);
-  for (const e of [1, -1]) { dv(ball(0.014, 0.009, 0.008, sx + e * 0.034, hy + 0.018, dz + 0.087, 14, 10), 0xf7f5f0, 0.2); dv(ball(0.007, 0.008, 0.005, sx + e * 0.034, hy + 0.018, dz + 0.094, 12, 10), 0x1a100a, 0.1); dv(ball(0.013, 0.027, 0.02, sx + e * 0.084, hy, dz - 0.005, 14, 12), SK, 0.55);
-    const hand = [sx + e * 0.15, wy, wz]; dv(tube([[sx + e * 0.18, hy - 0.24, dz - 0.02], [sx + e * 0.25, Math.min(wy, hy - 0.38), (dz + wz) / 2 - 0.03], hand], 0.042, 24, 18), CL, 0.85); dv(ball(0.036, 0.042, 0.045, ...hand, 18, 14), SK, 0.55); }
-  dv(tube([[sx, hy - 0.17, dz - 0.02], [sx, hy - 0.06, dz]], 0.047, 8, 20), SK, 0.55); dv(ball(0.2, 0.13, 0.11, sx, hy - 0.27, dz - 0.03, 32, 20), CL, 0.85); dv(ball(0.17, 0.22, 0.12, sx, hy - 0.42, dz - 0.03, 32, 20), CL, 0.85); return merge(P); }); }
-
 export function wheelSpots(id) { const t = TYPES[id]; return [[1, 0], [-1, 0], [1, 1], [-1, 1]].map(([s, a]) => ({ x: s * t.track[a], y: t.r - RIDE, z: t.axle[a], front: a === 0 })); }
 export function buildCar(id, color) {
   const t = TYPES[id], S = store[t.model], group = new THREE.Group(), shell = new THREE.Group(), wheels = [], tails = [], no = Math.floor(Math.random() * PLATES.length); shell.position.y = -RIDE; group.add(shell); let brake = false, level = -1, driving = false;
@@ -67,10 +61,11 @@ export function buildCar(id, color) {
   const T = S.top, mid = (t.cab[1] + t.cab[2]) / 2;
   if (t.police) { for (const s of 'LR') { mesh(shell, S.d['stripe' + s], mats.stripe); mesh(shell, S.d['text' + s], decal('police', 'POLİS', '#ffffff')); } mesh(shell, S.d.textH, decal('policeDark', 'POLİS', '#1746b8')); mesh(shell, new THREE.BoxGeometry(1.2, 0.05, 0.22).translate(0, T + 0.045, mid), mats.glass); for (const s of [1, -1]) mesh(shell, new THREE.CapsuleGeometry(0.06, 0.44, 10, 28).rotateZ(Math.PI / 2).translate(s * 0.31, T + 0.12, mid), s > 0 ? mats.red : mats.blue); }
   if (t.sign) { mesh(shell, new THREE.CapsuleGeometry(0.09, 0.42, 10, 32).rotateZ(Math.PI / 2).scale(1, 1, 0.8).translate(0, T + 0.1, mid), mats.sign); for (const s of [1, -1]) mesh(shell, new THREE.PlaneGeometry(0.42, 0.105).rotateY(s > 0 ? 0 : Math.PI).translate(0, T + 0.1, mid + s * 0.075), decal('taxi', 'TAKSİ', '#1b1b1b', '#ffcf3f')); }
-  const man = mesh(shell, driver(t), mats.parts), sets = wheelSpots(id).map((s) => { const w = new THREE.Group(); w.position.set(s.x, s.y, s.z); group.add(w); wheels.push(w); return []; }); man.visible = false;
+  const man = mesh(shell, new THREE.BufferGeometry(), mats.parts), who = 1 + Math.floor(Math.random() * 11), sets = wheelSpots(id).map((s) => { const w = new THREE.Group(); w.position.set(s.x, s.y, s.z); group.add(w); wheels.push(w); return []; }); man.visible = false;
+  let rider = null, sat = null; const seat = () => { man.visible = !!driving && level === 2; if (!man.visible) return; const b = rider ?? person(who); if (sat !== b) { sat = b; man.geometry = sitter(b, t); man.material = b.mat; } }; // sürücü: real adam, şüşədən görünür
   const setDetail = (l) => { if (l === level) return; level = l;
     if (!body[l]) { body[l] = new THREE.Group(); shell.add(body[l]); for (const p of S.b[l]) part(body[l], p, l); sets.forEach((q, i) => { q[l] = new THREE.Group(); q[l].userData.wheel = true; q[l].scale.x = i % 2 ? -1 : 1; wheels[i].add(q[l]); for (const p of S.w[l]) part(q[l], p, l); }); }
-    body.forEach((g, i) => (g.visible = i === l)); for (const q of sets) q.forEach((g, i) => (g.visible = i === l)); extra.visible = l > 0; man.visible = driving && l === 2; };
+    body.forEach((g, i) => (g.visible = i === l)); for (const q of sets) q.forEach((g, i) => (g.visible = i === l)); extra.visible = l > 0; seat(); };
   setDetail(1);
-  return { group, wheels, type: id, color, setDetail, setDriver: (on) => { if (on !== driving) { driving = on; man.visible = on && level === 2; } }, setBrake: (on) => { if (on !== brake) { brake = on; tails.forEach(lamp); } } };
+  return { group, wheels, type: id, color, setDetail, setDriver: (on, body = null) => { if (on !== driving || body !== rider) { driving = on; rider = body; seat(); } }, setBrake: (on) => { if (on !== brake) { brake = on; tails.forEach(lamp); } } };
 }

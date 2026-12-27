@@ -7,7 +7,7 @@ core.use({ id: 'frame', requires: modules.map((m) => m.id), init() {}, update(dt
 const NAMES = { city: 'Bakı qurulur', vehicles: 'Maşınlar gətirilir', player: 'Personaj hazırlanır', traffic: 'Tıxac yaradılır' };
 try {
   await core.init((p, id) => { $('bar').style.width = p * 100 + '%'; if (NAMES[id]) $('status').textContent = NAMES[id]; });
-  $('status').textContent = 'Hazırdır'; $('play').disabled = false; core.start();
+  $('status').textContent = 'Hazırdır'; $('play').disabled = false; $('make').disabled = !core.has('creator'); core.start();
   $('play').onclick = () => { $('menu').hidden = true; document.body.classList.add('playing'); core.get('input').setActive(true); core.emit('start'); core.emit('toast', 'Qırmızı maşına yaxınlaş və F bas'); };
 } catch (e) { console.error(e); $('status').textContent = 'Oyun açılmadı: ' + e.message; }
 window.core = core; // konsoldan və testlərdən baxmaq üçün

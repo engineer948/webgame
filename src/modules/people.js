@@ -6,8 +6,9 @@ export default {
   requires: ['player', 'city', 'render', 'vehicles'],
   init(core) { this.core = core; this.list = []; this.max = 20; this.scan = 0; this.quiet = 0; return this; },
   add(path) {
-    const p = this.core.get('player'), n = new Human(this.core.get('render').scene, p.gltf, p.clips, 1 + Math.floor(Math.random() * 11)); Object.assign(n, { path: path.pts, i: 1, dir: 1, speed: 1.5 + Math.random() * 0.8, scare: 0, x: path.pts[0][0], z: path.pts[0][1], vx: 0, vz: 0 });
-    n.play('run'); this.list.push(n);
+    const used = Array(12).fill(0); for (const n of this.list) used[n.who]++; let who = 1 + Math.floor(Math.random() * 11); for (let i = 1; i < 12; i++) if (used[i] < used[who]) who = i; // eyni adam yan-yana təkrarlanmasın
+    const n = new Human(this.core.get('render').scene, who); n.who = who; Object.assign(n, { path: path.pts, i: 1, dir: 1, speed: 1.15 + Math.random() * 0.6, scare: 0, x: path.pts[0][0], z: path.pts[0][1], vx: 0, vz: 0 });
+    n.play('walk'); this.list.push(n);
   },
   update(dt) {
     const p = this.core.get('player'), city = this.core.get('city'), car = p.vehicle;
@@ -34,8 +35,8 @@ export default {
         vx = (dx / (l || 1)) * n.speed; vz = (dz / (l || 1)) * n.speed;
       }
       n.x += vx * dt; n.z += vz * dt; if (n.scare > 0) city.pushOut(n, 0.4);
-      n.play(n.scare > 0 ? 'sprint' : 'run'); n.action.timeScale = n.scare > 0 ? 1.2 : 0.5;
-      n.root.position.set(n.x, city.height(n.x, n.z) - 0.07, n.z); const h = Math.atan2(vx, vz); n.root.rotation.y += Math.atan2(Math.sin(h - n.root.rotation.y), Math.cos(h - n.root.rotation.y)) * Math.min(1, dt * 8); n.mixer.update(dt);
+      n.play(n.scare > 0 ? 'sprint' : 'walk'); n.action.timeScale = n.scare > 0 ? 1.25 : n.speed / 1.35;
+      n.root.position.set(n.x, city.height(n.x, n.z), n.z); const h = Math.atan2(vx, vz); n.root.rotation.y += Math.atan2(Math.sin(h - n.root.rotation.y), Math.cos(h - n.root.rotation.y)) * Math.min(1, dt * 8); n.mixer.update(dt);
     }
   },
 };
