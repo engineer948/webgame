@@ -21,13 +21,15 @@ export default {
     if (this.core.get('input').pressed('map')) { this.big = !this.big; document.body.classList.toggle('bigmap', this.big); $('map').width = $('map').height = this.big ? 900 : 340; }
     $('clock').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
     $('speed').hidden = !v; if (v) $('kmh').textContent = Math.round(Math.abs(v.speed) * 3.6), $('gear').textContent = v.speed < -0.5 ? 'R' : v.gear;
-    const t = !v && p.target(); $('hint').hidden = !t; if (t) $('hint').textContent = 'F: maşına min';
+    const t = !v && p.target(); const race = this.core.has('race') && this.core.get('race'), text = t ? 'F: maşına min' : race && race.hint; $('hint').hidden = !text; if (text) $('hint').textContent = text;
     const g = this.g, s = g.canvas.width, m = this.core.get('city').map, zoom = this.big ? 0.42 : 0.62; // px/metr
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2f6f86'; g.fillRect(0, 0, s, s); g.translate(s / 2, s / 2); g.scale(zoom, zoom); g.translate(-p.pos.x, -p.pos.z);
     g.drawImage(m.canvas, m.x0, m.z0, m.canvas.width / m.k, m.canvas.height / m.k);
     const dot = (x, z, c, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, z, r / zoom, 0, 7); g.fill(); };
+    if (race && race.path) { g.strokeStyle = '#ff7a1a'; g.lineWidth = 6 / zoom; g.lineJoin = g.lineCap = 'round'; g.beginPath(); race.path.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z))); g.stroke(); }
     if (this.core.has('traffic')) for (const c of this.core.get('traffic').cars) dot(c.x, c.z, '#6b7280', 4);
-    for (const c of this.core.get('vehicles').list) if (c !== v) dot(c.body.position.x, c.body.position.z, '#1d6fd1', 6);
+    for (const c of this.core.get('vehicles').list) if (c !== v) dot(c.body.position.x, c.body.position.z, c.keep ? '#8a2be2' : '#1d6fd1', 6);
+    if (race && race.marker) { const m = race.marker, lim = (s / 2 - 16) / zoom, dx = m.x - p.pos.x, dz = m.z - p.pos.z, q = Math.min(1, lim / Math.max(Math.abs(dx), Math.abs(dz), 1)); dot(p.pos.x + dx * q, p.pos.z + dz * q, '#fff', 13); dot(p.pos.x + dx * q, p.pos.z + dz * q, '#ff7a1a', 10); }
     g.translate(p.pos.x, p.pos.z); g.rotate(Math.PI - p.heading); g.scale(1 / zoom, 1 / zoom); g.fillStyle = '#d8322a'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -14); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill();
   },
 };

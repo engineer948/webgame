@@ -26,3 +26,6 @@ h1{margin:0;font-size:clamp(56px,13vw,150px);line-height:.9;font-weight:800;lett
 #drift{position:fixed;left:50%;top:22%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 10px #000b}
 #dpts{display:block;font-size:54px;line-height:1;font-variant-numeric:tabular-nums;color:#ffd9a0}#drift.lost #dpts{color:#ff8a7a;text-decoration:line-through}
 #dinfo{font-weight:700}
+
+#race{position:fixed;left:16px;top:14px;text-shadow:0 2px 8px #000b}#rpos{display:block;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}#rinfo{font-weight:700}
+#count{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font-size:150px;line-height:1;font-weight:800;color:#ffd9a0;text-shadow:0 4px 24px #000c}

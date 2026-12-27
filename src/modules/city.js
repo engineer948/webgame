@@ -42,12 +42,12 @@ class Mesher {
       if (out > 0) quad(P(A, 0, y), P(B, 0, y), P(B, out, y), P(A, out, y), [0, -1, 0]); if (inner) quad(P(B, -inner, y), P(A, -inner, y), P(A, -inner, y + h), P(B, -inner, y + h), [-nx, 0, -nz]);
     }
   }
-  walls(ring, y0, y1, c, shop = false) {
+  walls(ring, y0, y1, c, shop = false, hole = false) { // hole: daxili həyət, üzü içəri baxır
     let area = 0;
     for (let k = 0; k < ring.length; k++) { const a = ring[k], b = ring[(k + 1) % ring.length]; area += a[0] * b[1] - b[0] * a[1]; }
     let run = 0;
     for (let k = 0; k < ring.length; k++) {
-      let a = ring[k], b = ring[(k + 1) % ring.length]; if (area > 0) [a, b] = [b, a];
+      let a = ring[k], b = ring[(k + 1) % ring.length]; if (area > 0 !== hole) [a, b] = [b, a];
       const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); if (l < 0.05) continue;
       const nx = -dz / l, nz = dx / l, u0 = run / 28, u1 = (run + l) / 28, v0 = shop ? 0 : y0 / 26, v1 = shop ? 1 : y1 / 26;
       const o = this.vert(a[0], y0, a[1], nx, 0, nz, u0, v0, c);
@@ -99,7 +99,7 @@ export default {
     };
 
     // --- binalar və divar şəbəkəsi
-    this.buildings = []; this.tops = []; this.bal = []; this.cells = new Map();
+    this.buildings = []; this.tops = []; this.bal = []; this.facades = []; this.cells = new Map();
     const addCell = (x, z, s) => { const k = Math.floor(x / CELL) + '|' + Math.floor(z / CELL); let c = this.cells.get(k); if (!c) this.cells.set(k, (c = new Set())); c.add(s); };
     const flameRings = [];
     for (const [id, h10, m10, , rings] of d.buildings) {
@@ -109,8 +109,8 @@ export default {
       if (flame) flameRings.push({ ring: out, h: h - g0, g: g0 });
       else {
         const ch = chunk(x, z);
-        const style = h10 > 450 ? 2 : h10 > 260 || id % 5 === 0 ? 1 : 0, hasShop = !m10 && h10 > 85 && id % 5 < 3, base = Math.max(...out.map((p) => H(...p))) + 4.1, trim = c.clone().lerp(col(0xffffff), 0.25), split = hasShop && base < h - 3;
-        for (const r of rs) { ch['w' + style].walls(r, split ? base : min, h, c); if (split) { ch.shop.walls(r, base - 4.4, base, c, true); ch['w' + style].walls(r, min, base - 4.4, c); } }
+        const style = h10 > 450 ? 2 : h10 > 260 || id % 5 === 0 ? 1 : 0, hasShop = !m10 && h10 > 85 && id % 5 < 3, base = Math.max(...out.map((p) => H(...p))) + 4.1, trim = c.clone().lerp(col(0xffffff), 0.25), shopping = hasShop && base < h - 3, split = shopping;
+        for (const r of rs) { const hole = r !== out, split = shopping && !hole; ch['w' + style].walls(r, split ? base : min, h, c, false, hole); if (style < 2) this.facades.push({ ring: r, y0: split ? base : min + 1.2, y1: h, style, c: trim.getHex(), hole, shop: split && base - 4.4 }); if (split) { ch.shop.walls(r, base - 4.4, base, c, true); ch['w' + style].walls(r, min, base - 4.4, c); } }
         if (split) ch.roof.ledge(out, base - 0.12, 0.28, 0.2, trim); if (h10 > 45 && style < 2) { ch.roof.ledge(out, h - 0.45, 0.45, 0.38, trim); ch.roof.ledge(out, h, 0.75, 0, trim, 0.22); } else if (style === 2) ch.roof.ledge(out, h, 1.4, 0, col(0x59646b), 0.3);
         ch.roof.flat(out, rs.slice(1), h, roof);
         let cx = 0, cz = 0; for (const p of out) { cx += p[0] / out.length; cz += p[1] / out.length; } if (h10 > 60 && inside(out, cx, cz)) this.tops.push([cx, h, cz, id]);
@@ -143,8 +143,8 @@ export default {
       }
       const A = node(pts[0]), B = node(pts.at(-1));
       if (A !== B && len > 1) {
-        const e = { pts, w, len, main, cls, to: B, oneway: !!oneway }; A.out.push(e); this.edges.push(e);
-        if (!oneway) { const b = { pts: [...pts].reverse(), w, len, main, cls, to: A, oneway: false }; B.out.push(b); this.edges.push(b); }
+        const e = { pts, w, len, main, cls, from: A, to: B, oneway: !!oneway }; A.out.push(e); this.edges.push(e);
+        if (!oneway) { const b = { pts: [...pts].reverse(), w, len, main, cls, from: B, to: A, oneway: false }; B.out.push(b); this.edges.push(b); }
       }
     }
 
@@ -153,7 +153,7 @@ export default {
     for (const l of this.land) base.flat(l, [], -0.15, col(0xffffff));
     const greens = [], paint = [];
     for (const [k, rs] of d.areas) { if (k === 0) continue; const q = rs.map(ring); paint.push([k, q]); if (k === 2) greens.push(q[0]); }
-    this.greens = greens;
+    this.greens = greens; this.findLots(greens, chunk, asphalt, line);
 
     const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), mats = {}; this.glowMats = [];
     const wallMat = (t, o = {}) => { const m = std({ map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, emissiveMap: t.emissiveMap, metalness: 1, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0, side: THREE.DoubleSide, ...o }); this.glowMats.push(m); return m; };
@@ -260,15 +260,33 @@ export default {
     const crown = new THREE.BufferGeometry(); crown.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); crown.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); crown.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); crown.setIndex(idx);
     const br = [new THREE.CylinderGeometry(0.11, 0.2, 2.9, 12, 4).translate(0, 1.45, 0)]; for (let i = 0; i < 5; i++) br.push(new THREE.CylinderGeometry(0.03, 0.075, 1.7, 7).translate(0, 0.85, 0).rotateZ(0.65).rotateY(i * 1.26).translate(0, 2.3 + i * 0.12, 0));
     const c = new THREE.Color(), list = spots.map(([x, z, s]) => ({ x, y: this.height(x, z) - 0.15, z, s, a: rnd() * 6.3, c: c.setHSL(0.2 + rnd() * 0.09, 0.3 + rnd() * 0.2, 0.62 + rnd() * 0.2).getHex() }));
-    this.scatter(scene, list, crown, new THREE.MeshStandardMaterial({ map: leaves(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 }), true, true, 2200); this.scatter(scene, list, mergeGeometries(br), new THREE.MeshStandardMaterial({ color: 0x5d4733, roughness: 0.95 }), true, false);
+    this.trees = list; this.leafMat = new THREE.MeshStandardMaterial({ map: leaves(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 }); this.scatter(scene, list, crown, this.leafMat, true, true, 2200); this.scatter(scene, list, mergeGeometries(br), new THREE.MeshStandardMaterial({ color: 0x5d4733, roughness: 0.95 }), true, false);
   },
 
   lamps(scene, list) {
     list = list.filter(([x, z]) => !this.blocked(x, z, 0.5));
     const arm = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 6.4, 0], [0, 7.3, 0.15], [0, 7.75, 0.8], [0, 7.7, 1.7]].map((p) => new THREE.Vector3(...p))), 10, 0.045, 7), pole = mergeGeometries([new THREE.CylinderGeometry(0.055, 0.09, 6.5, 14).translate(0, 3.25, 0), new THREE.CylinderGeometry(0.13, 0.17, 0.7, 14).translate(0, 0.35, 0), arm, new THREE.CapsuleGeometry(0.13, 0.45, 4, 10).rotateX(Math.PI / 2).scale(1, 0.5, 1).translate(0, 7.72, 1.9)]);
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1d8, emissive: 0xffc27a, emissiveIntensity: 0 }); const items = list.map(([x, z, a]) => ({ x, y: this.height(x, z) - 0.1, z, a, s: 1 }));
-    this.lampSpots = items.map((l) => [l.x + Math.sin(l.a) * 1.9, l.y + 7.3, l.z + Math.cos(l.a) * 1.9]);
+    this.lampItems = items; this.lampSpots = items.map((l) => [l.x + Math.sin(l.a) * 1.9, l.y + 7.3, l.z + Math.cos(l.a) * 1.9]);
     this.scatter(scene, items, pole, new THREE.MeshStandardMaterial({ color: 0x24282d, metalness: 0.7, roughness: 0.4 }), true, false); this.scatter(scene, items, new THREE.CapsuleGeometry(0.1, 0.4, 4, 12).rotateX(Math.PI / 2).scale(1, 0.3, 1).translate(0, 7.66, 1.9), this.lampMat, false, false);
+  },
+
+  // Əsas yolların yanında binasız, düz yerlər tapıb asfalt dayanacaq çəkir. Gecə yığıncaqları burada olur.
+  findLots(greens, chunk, asphalt, line) {
+    this.lots = [];
+    for (const e of this.edges) {
+      if (!e.main || e.len < 45) continue; let s = e.len / 2, i = 1, l = 1;
+      for (; i < e.pts.length; i++) { l = Math.hypot(e.pts[i][0] - e.pts[i - 1][0], e.pts[i][1] - e.pts[i - 1][1]); if (s <= l) break; s -= l; } if (i === e.pts.length || l < 30) continue;
+      const [ax, az] = e.pts[i - 1], dx = (e.pts[i][0] - ax) / l, dz = (e.pts[i][1] - az) / l, rx = ax + dx * s, rz = az + dz * s, gap = e.w / 2 + 3.5, W = 30, D = 24, at = (u, v) => [rx + dx * u - dz * v, rz + dz * u + dx * v]; // u yol boyu, v yoldan sağa
+      const [cx, cz] = at(0, gap + D / 2); if (this.lots.some((o) => Math.hypot(o.x - cx, o.z - cz) < 550)) continue;
+      let ok = true, lo = 1e9, hi = -1e9; for (let u = -W / 2; ok && u <= W / 2; u += 6) for (let v = 1; ok && v <= gap + D; v += 6) { const [x, z] = at(u, v), h = this.height(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); ok = hi - lo < 2.2 && !this.blocked(x, z, 4.5) && this.onLand(x, z) && !greens.some((g) => inside(g, x, z)); }
+      if (!ok) continue; const c = chunk(cx, cz);
+      for (let v = gap + 1.5; v < gap + D; v += 3) c.road.ribbon([at(-W / 2, v), at(W / 2, v)], 3, -0.012, asphalt);
+      for (const u of [-1.5, 1.5]) c.road.ribbon([at(u, 0), at(u, gap + 0.5)], 3, -0.014, asphalt);
+      for (let u = -W / 2 + 1; u <= W / 2 - 1; u += 2.8) for (const v of [gap + 1, gap + D - 6.5]) c.line.ribbon([at(u, v), at(u, v + 5.2)], 0.12, 0.02, line);
+      const slots = []; for (let k = 0; k < 10; k++) slots.push(at(-W / 2 + 2.4 + k * 2.8, gap + 3.8));
+      this.lots.push({ x: cx, z: cz, at, gap, D, slots, face: Math.atan2(dz, -dx), road: { x: rx, z: rz, edge: e, s: e.len / 2 } });
+    }
   },
 
   // Təkrarlanan obyektlər: hər 480 m-lik sahə ayrıca instanced mesh-dir, görünməyən çəkilmir

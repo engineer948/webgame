@@ -1,13 +1,13 @@
 // Oyunçunun ətrafındakı parklarda həqiqi ot. Kamera ilə birlikdə yerdəyişmə edir.
 import * as THREE from 'three';
 import { attribute, positionLocal, uniform, sin, vec3, positionWorld, instanceIndex, float, mix } from 'three/tsl';
-const CELL = 0.95, R = 44;
+const CELL = 0.72, R = 46;
 export default {
   id: 'grass', optional: true,
   requires: ['render', 'city', 'player'],
   init(core) {
     this.core = core; const { scene } = core.get('render'), pos = [], tip = [], nor = [];
-    for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.36 * Math.sqrt(i / 9), x = Math.cos(a) * r, z = Math.sin(a) * r, b = i * 1.7, w = 0.028, h = 0.16 + (i % 4) * 0.05, dx = Math.cos(b) * w, dz = Math.sin(b) * w, lx = Math.sin(b * 3) * 0.08, lz = Math.cos(b * 3) * 0.08;
+    for (let i = 0; i < 15; i++) { const a = i * 2.4, r = 0.4 * Math.sqrt(i / 15), x = Math.cos(a) * r, z = Math.sin(a) * r, b = i * 1.7, w = 0.028, h = 0.16 + (i % 4) * 0.05, dx = Math.cos(b) * w, dz = Math.sin(b) * w, lx = Math.sin(b * 3) * 0.08, lz = Math.cos(b * 3) * 0.08;
       pos.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + lx, h, z + lz); tip.push(0, 0, 1); for (let k = 0; k < 3; k++) nor.push(0, 1, 0); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('tip', new THREE.Float32BufferAttribute(tip, 1));
     this.t = uniform(0); const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.95 }), tp = attribute('tip', 'float'), ph = float(instanceIndex).mul(0.37);

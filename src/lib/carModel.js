@@ -1,7 +1,7 @@
 // Maşınlar riyazi səthlərdən qurulur (hərəsi ~20 min üçbucaq): fayl yoxdur, marka yoxdur.
 // Yeni maşın üçün TYPES-a bir sətir əlavə et.
 import * as THREE from 'three';
-import { surface, finish, merge, tube, ball, partsMaterial } from './shape.js';
+import { surface, finish, merge, tube, ball, partsMaterial, Q, seg } from './shape.js';
 export const RIDE = 0.62;       // kuzov mərkəzinin yerdən hündürlüyü
 export const MAN_SCALE = 1.7;   // personajı real boya gətirir
 // l uzunluq, w en, belt/roof hündürlük, cab: [ön şüşə altı, dam önü, dam arxası, arxa şüşə altı] (z, metr), axle: ön/arxa ox
@@ -19,8 +19,9 @@ mats.brake = mats.tail.clone();
 export const setLights = (night) => { mats.head.emissiveIntensity = 0.4 + night * 6; mats.tail.emissiveIntensity = 0.3 + night * 2.2; mats.brake.emissiveIntensity = 5; };
 const paint = (c) => { if (!paints.has(c)) paints.set(c, new THREE.MeshPhysicalMaterial({ color: c, metalness: 0.3, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03, side: THREE.DoubleSide })); return paints.get(c); };
 
-function geometry(id) {
-  if (cache.has(id)) return cache.get(id);
+export const DETAIL = [0.45, 1, 2.1]; // uzaq, orta, yaxın
+export function geometry(id, level = 1) {
+  const key = id + level; if (cache.has(key)) return cache.get(key); Q.k = DETAIL[level]; const fine = level === 2;
   const t = TYPES[id], W = t.w / 2, F = t.l / 2, [c0, c1, c2, c3] = t.cab, k = t.soft, Y = (y) => y - RIDE;
   const top = curve([[-F, t.trunk - 0.1 - 0.05 * k], [-F + 0.16, t.trunk - 0.01], [c3, t.belt], [c0, t.belt], [F - 0.7, t.hood], [F - 0.16, t.hood - 0.05 - 0.04 * k], [F, t.hood - 0.13 - 0.07 * k]]), low = curve([[-F, 0.36], [-F + 0.4, 0.2], [F - 0.4, 0.19], [F, 0.27]]);
   const wide = (z) => { const e = Math.max(0, (Math.abs(z) - (F - 0.62)) / 0.62); let w = W * (1 - 0.17 * k * e ** 2.2); for (const a of t.axle) w += 0.022 * k * Math.exp(-((z - a) ** 2) / 0.13); return w; };
@@ -50,30 +51,51 @@ function geometry(id) {
   add(face(-1, -0.75, 0.75, 0.02, 0.2, 0.006), DARK, 0, 0.75);
   for (const s of [1, -1]) {
     const m = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
-    if (k < 0.5) { const e = cap(1)(0.5 + s * 0.36, 0.64); add(new THREE.CylinderGeometry(0.105, 0.105, 0.04, 28).rotateX(Math.PI / 2).translate(e[0], e[1], e[2] + 0.005), CHROME, 1, 0.15); H.push(ball(0.088, 0.088, 0.03, e[0], e[1], e[2] + 0.02)); }
+    if (k < 0.5) { const e = cap(1)(0.5 + s * 0.36, 0.64); add(new THREE.CylinderGeometry(0.105, 0.105, 0.04, seg(28, 8)).rotateX(Math.PI / 2).translate(e[0], e[1], e[2] + 0.005), CHROME, 1, 0.15); H.push(ball(0.088, 0.088, 0.03, e[0], e[1], e[2] + 0.02)); }
     else { add(face(1, ...m(0.56, 0.99), 0.54, 0.86, 0.004), 0x14181c, 0.6, 0.1); H.push(face(1, ...m(0.6, 0.74), 0.6, 0.79, 0.011), face(1, ...m(0.78, 0.92), 0.6, 0.79, 0.011), face(1, ...m(0.58, 0.98), 0.83, 0.86, 0.012)); const q = side(F - 0.3, F - 0.01, ...(s > 0 ? [0.4, 0.56] : [-0.56, -0.4]), 0.004); add(q, 0x14181c, 0.6, 0.1); }
     T2.push(face(-1, ...m(0.52, 0.98), 0.62, 0.86, 0.009), side(-F + 0.01, -F + 0.24, ...(s > 0 ? [0.42, 0.56] : [-0.56, -0.42]), 0.006)); add(face(-1, ...m(0.5, 1), 0.59, 0.89, 0.004), DARK, 0.3, 0.2);
-    add(new THREE.TorusGeometry(0.045, 0.012, 10, 22).translate(s * W * 0.58, Y(0.3), -F - 0.06), CHROME, 1, 0.18); add(new THREE.CylinderGeometry(0.04, 0.04, 0.16, 18, 1, true).rotateX(Math.PI / 2).translate(s * W * 0.58, Y(0.3), -F), 0x050505, 0.2, 0.8);
+    add(new THREE.TorusGeometry(0.045, 0.012, seg(10, 5), seg(22, 8)).translate(s * W * 0.58, Y(0.3), -F - 0.06), CHROME, 1, 0.18); add(new THREE.CylinderGeometry(0.04, 0.04, 0.16, seg(18, 8), 1, true).rotateX(Math.PI / 2).translate(s * W * 0.58, Y(0.3), -F), 0x050505, 0.2, 0.8);
     // qapılar, dəstəklər, güzgülər, təkər yuvaları
     const mid = (c1 + c2) / 2, line = (z) => add(side(z - 0.004, z + 0.004, ...(s > 0 ? [0.36, 0.9] : [-0.9, -0.36]), 0.0025, 1, 26), 0x08090a, 0, 0.9), z0 = Math.min(c0 - 0.02, t.axle[0] - Ra - 0.04), z2 = Math.max(c2 - 0.25, t.axle[1] + Ra + 0.03); line(z0); line(mid); line(z2);
     for (const z of [mid + 0.18, z2 + 0.15]) { const e = at(z, s * 0.52); add(tube([[e[0] + s * 0.004, e[1], z - 0.09], [e[0] + s * 0.03, e[1] + 0.004, z - 0.05], [e[0] + s * 0.03, e[1] + 0.004, z + 0.05], [e[0] + s * 0.004, e[1], z + 0.09]], 0.011, 16, 8), CHROME, 1, 0.22); }
     add(side(t.axle[1] + Ra + 0.02, t.axle[0] - Ra - 0.02, ...(s > 0 ? [0.84, 1] : [-1, -0.84]), 0.012, 20, 6), DARK, 0, 0.7);
-    paintAdd(ball(0.105, 0.07, 0.06, s * (W + 0.1), B + 0.1, c0 - 0.28)); add(new THREE.CircleGeometry(1, 20).scale(0.085, 0.052, 1).rotateY(Math.PI).translate(s * (W + 0.1), B + 0.1, c0 - 0.342), 0xc8d4dc, 1, 0.03); add(tube([[s * wb, B + 0.04, c0 - 0.28], [s * (W + 0.06), B + 0.07, c0 - 0.28]], 0.016, 4, 8), DARK, 0, 0.6);
-    for (const a of t.axle) { add(new THREE.CylinderGeometry(Ra, Ra, 0.3, 36, 1, true).rotateZ(Math.PI / 2).translate(s * (W - 0.17), Y(t.r), a), 0x070708, 0, 1); add(new THREE.CircleGeometry(Ra, 32).rotateY(s * Math.PI / 2).translate(s * (W - 0.32), Y(t.r), a), 0x050506, 0, 1); }
+    paintAdd(ball(0.105, 0.07, 0.06, s * (W + 0.1), B + 0.1, c0 - 0.28)); add(new THREE.CircleGeometry(1, seg(20, 8)).scale(0.085, 0.052, 1).rotateY(Math.PI).translate(s * (W + 0.1), B + 0.1, c0 - 0.342), 0xc8d4dc, 1, 0.03); add(tube([[s * wb, B + 0.04, c0 - 0.28], [s * (W + 0.06), B + 0.07, c0 - 0.28]], 0.016, 4, 8), DARK, 0, 0.6);
+    for (const a of t.axle) { add(new THREE.CylinderGeometry(Ra, Ra, 0.3, seg(36, 8), 1, true).rotateZ(Math.PI / 2).translate(s * (W - 0.17), Y(t.r), a), 0x070708, 0, 1); add(new THREE.CircleGeometry(Ra, seg(32, 10)).rotateY(s * Math.PI / 2).translate(s * (W - 0.32), Y(t.r), a), 0x050506, 0, 1); }
+  }
+  // Qövs haşiyələri, kapot xətləri, ön dodaq, arxa diffuzor, silgilər
+  for (const s of [1, -1]) {
+    for (const a of t.axle) paintAdd(tube(Array.from({ length: 13 }, (_, i) => { const q = (-8 + i * (196 / 12)) * Math.PI / 180, z = a + Math.cos(q) * Ra, y = t.r + Math.sin(q) * Ra; let x = wide(z); for (let j = 0; j < 12; j++) { const e = at(z, 0.5 + j / 24); if (e[1] <= Y(y)) { x = Math.abs(e[0]); break; } } return [s * (x + 0.004), Y(y), z]; }), 0.02, 40, 8));
+    const crease = []; for (let i = 0; i <= 8; i++) { const z = lerp(c0 + 0.1, F - 0.2, i / 8), e = at(z, s * lerp(0.075, 0.055, i / 8)); crease.push([e[0], e[1] - 0.004, z]); } paintAdd(tube(crease, 0.016, 28, 8));
+    add(side(c0 + 0.06, F - 0.24, ...(s > 0 ? [0.232, 0.236] : [-0.236, -0.232]), 0.003, 30, 1), 0x08090a, 0, 0.9);
+    add(tube([[s * W * 0.12, B + 0.03, fr(0.04) + 0.1], [s * W * 0.42 - 0.2, B + 0.06, fr(0.1) + 0.1], [s * W * 0.12 - 0.42, B + 0.07, fr(0.12) + 0.09]], 0.007, 12, 6), DARK, 0, 0.6);
+    for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.012, 0.1, 0.26).translate(s * W * (0.12 + i * 0.14), Y(0.27), -F + 0.02), DARK, 0.1, 0.5);
+  }
+  add(surface((u, v) => { const x = u * 2 - 1, a = v * Math.PI * 2, z = F + 0.05 * (1 - x ** 4) - 0.09 * x * x * k; return [x * W * 0.88, Y(0.2) + Math.sin(a) * 0.014, z + Math.cos(a) * 0.075]; }, 28, 12, { flip: true }), DARK, 0.1, 0.4);
+  if (id === 'coupe') { add(surface((u, v) => { const x = v * 2 - 1, z = lerp(c0 + 0.32, c0 + 0.85, u), e = at(z, 0)[1]; return [x * 0.24, e + 0.004 + 0.05 * Math.sin(u * Math.PI * 0.5) * (1 - x ** 4), z]; }, 14, 16), 0x141618, 0.3, 0.35); }
+  if (fine) { // barmaqlıq toru və antena yalnız yaxından görünür
+    for (let i = 0; i < 26; i++) { const x = -0.5 + i * 0.04; add(face(1, x, x + 0.008, 0.51, 0.77, 0.01, 1), 0x3a3e43, 0.8, 0.3); }
+    for (let i = 0; i < 30; i++) { const x = -0.63 + i * 0.043; add(face(1, x, x + 0.008, 0.07, 0.25, 0.01, 1), 0x25282c, 0.6, 0.4); }
+    add(tube([[wr * 0.6, R, c2 + 0.1], [wr * 0.6, R + 0.05, c2 - 0.02], [wr * 0.6, R + 0.09, c2 - 0.14]], 0.006, 8, 6), DARK, 0, 0.5);
   }
   if (t.spoiler) { T2.push(face(-1, -0.5, 0.5, 0.79, 0.83, 0.009)); paintAdd(surface((u, v) => { const x = u * 2 - 1, a = v * Math.PI * 2; return [x * W * 0.94, Y(t.trunk + 0.25) + Math.sin(a) * 0.018 + x * x * 0.012, -F + 0.2 + Math.cos(a) * 0.14]; }, 24, 18, { flip: true })); for (const s of [1, -1]) { add(new THREE.BoxGeometry(0.025, 0.24, 0.13).translate(s * W * 0.55, Y(t.trunk + 0.12), -F + 0.22), DARK, 0.2, 0.4); paintAdd(new THREE.BoxGeometry(0.015, 0.1, 0.3).translate(s * W * 0.945, Y(t.trunk + 0.26), -F + 0.2)); } }
   else if (id === 'suv') for (const s of [1, -1]) add(tube([[s * wr * 0.9, R + 0.03, c2 + 0.05], [s * wr * 0.9, R + 0.09, c2 + 0.2], [s * wr * 0.9, R + 0.09, c1 - 0.2], [s * wr * 0.9, R + 0.03, c1 - 0.05]], 0.015), CHROME, 1, 0.25);
 
   // təkər: rezin, disk, millər, əyləc
-  const r = t.r, w = 0.115, Wh = [], wa = (g, hex, m, ro) => Wh.push(finish(g, hex, m, ro)), lathe = (p, n = 32) => new THREE.LatheGeometry(p.map((q) => new THREE.Vector2(...q)), n).rotateZ(Math.PI / 2);
-  wa(lathe([[r * 0.7, -w * 0.92], [r * 0.86, -w * 1.02], [r * 0.96, -w * 0.94], [r, -w * 0.72], [r, w * 0.72], [r * 0.96, w * 0.94], [r * 0.86, w * 1.02], [r * 0.7, w * 0.92]]), 0x111214, 0, 0.88); wa(lathe([[r * 0.71, -w * 0.94], [r * 0.67, -w * 0.9], [r * 0.63, -w * 0.3], [r * 0.63, w * 0.3], [r * 0.67, w * 0.9], [r * 0.71, w * 0.94]]), CHROME, 1, 0.24); wa(new THREE.CylinderGeometry(r * 0.5, r * 0.5, 0.03, 32).rotateZ(Math.PI / 2), 0x6d7074, 1, 0.45);
-  for (const s of [1, -1]) { if (!t.spokes) wa(lathe([[r * 0.68, s * w * 0.6], [r * 0.5, s * w * 0.95], [r * 0.3, s * w * 0.75], [0.001, s * w * 1.05]]), CHROME, 1, 0.3); for (let i = 0; i < t.spokes; i++) wa(tube([[s * w * 0.72, r * 0.08, 0], [s * w * 0.95, r * 0.36, 0], [s * w * 0.86, r * 0.67, 0]], r * (t.spokes > 6 ? 0.035 : 0.06), 8, 8).rotateX((i / t.spokes) * Math.PI * 2), CHROME, 1, 0.24); wa(new THREE.CylinderGeometry(r * 0.13, r * 0.15, 0.03, 20).rotateZ(Math.PI / 2).translate(s * w * 0.8, 0, 0), 0x2a2d31, 0.8, 0.3); }
-  const strip = (l) => merge(l.map((q) => finish(q, 0xffffff))), g = { paint: strip(P), parts: merge(D), head: strip(H), tail: strip(T2), wheel: merge(Wh) }; cache.set(id, g); return g;
+  const r = t.r, w = 0.115, Wh = [], wa = (g, hex, m, ro) => Wh.push(finish(g, hex, m, ro)), lathe = (p, n = 32) => new THREE.LatheGeometry(p.map((q) => new THREE.Vector2(...q)), seg(n, 12)).rotateZ(Math.PI / 2);
+  wa(lathe([[r * 0.7, -w * 0.92], [r * 0.86, -w * 1.02], [r * 0.96, -w * 0.94], [r, -w * 0.72], [r, w * 0.72], [r * 0.96, w * 0.94], [r * 0.86, w * 1.02], [r * 0.7, w * 0.92]]), 0x111214, 0, 0.88); wa(lathe([[r * 0.71, -w * 0.94], [r * 0.67, -w * 0.9], [r * 0.63, -w * 0.3], [r * 0.63, w * 0.3], [r * 0.67, w * 0.9], [r * 0.71, w * 0.94]]), CHROME, 1, 0.24); wa(new THREE.CylinderGeometry(r * 0.5, r * 0.5, 0.03, seg(32, 8)).rotateZ(Math.PI / 2), 0x6d7074, 1, 0.45);
+  for (const s of [1, -1]) { if (!t.spokes) wa(lathe([[r * 0.68, s * w * 0.6], [r * 0.5, s * w * 0.95], [r * 0.3, s * w * 0.75], [0.001, s * w * 1.05]]), CHROME, 1, 0.3); for (let i = 0; i < t.spokes; i++) wa(tube([[s * w * 0.72, r * 0.08, 0], [s * w * 0.95, r * 0.36, 0], [s * w * 0.86, r * 0.67, 0]], r * (t.spokes > 6 ? 0.035 : 0.06), 8, 8).rotateX((i / t.spokes) * Math.PI * 2), CHROME, 1, 0.24); wa(new THREE.CylinderGeometry(r * 0.13, r * 0.15, 0.03, seg(20, 8)).rotateZ(Math.PI / 2).translate(s * w * 0.8, 0, 0), 0x2a2d31, 0.8, 0.3); }
+  if (fine) { // protektor, bolt və dəlikli əyləc diski
+    for (let i = 0; i < 56; i++) for (const q of [-0.68, -0.23, 0.23, 0.68]) wa(new THREE.BoxGeometry(w * 0.36, 0.012, r * 0.085).rotateY(q * 0.5).translate(q * w, r + 0.003, 0).rotateX(((i + (q > 0 ? 0.5 : 0)) / 56) * Math.PI * 2), 0x151618, 0, 0.92);
+    for (const s of [1, -1]) for (let i = 0; i < 5; i++) wa(new THREE.CylinderGeometry(0.011, 0.011, 0.03, 6).rotateZ(Math.PI / 2).translate(s * w * 0.86, r * 0.17, 0).rotateX((i / 5) * Math.PI * 2 + 0.3), CHROME, 1, 0.2);
+    for (let i = 0; i < 40; i++) wa(new THREE.CylinderGeometry(0.006, 0.006, 0.033, 6).rotateZ(Math.PI / 2).translate(0, r * (0.32 + (i % 3) * 0.065), 0).rotateX((i / 40) * Math.PI * 2), 0x101112, 0.3, 0.8);
+  }
+  const strip = (l) => merge(l.map((q) => finish(q, 0xffffff))), g = { paint: strip(P), parts: merge(D), head: strip(H), tail: strip(T2), wheel: merge(Wh) }; cache.set(key, g); Q.k = 1; return g;
 }
 export function wheelSpots(id) { const t = TYPES[id]; return [[1, 0], [-1, 0], [1, 1], [-1, 1]].map(([s, a]) => ({ x: s * (t.w / 2 - 0.13), y: t.r - RIDE, z: t.axle[a], front: a === 0 })); }
 export function buildCar(id, color) {
   const g = geometry(id), group = new THREE.Group(), wheels = [], mesh = (a, m, s) => { const o = new THREE.Mesh(a, m); o.castShadow = s; o.receiveShadow = true; group.add(o); return o; };
-  mesh(g.paint, paint(color), true); mesh(g.parts, mats.parts, false); mesh(g.head, mats.head, false); const tail = mesh(g.tail, mats.tail, false);
+  const body = mesh(g.paint, paint(color), true), parts = mesh(g.parts, mats.parts, false), head = mesh(g.head, mats.head, false), tail = mesh(g.tail, mats.tail, false);
   for (const s of wheelSpots(id)) { const w = mesh(g.wheel, mats.parts, true); w.position.set(s.x, s.y, s.z); wheels.push(w); }
-  return { group, wheels, type: id, color, setBrake: (on) => (tail.material = on ? mats.brake : mats.tail) };
+  let level = 1; const setDetail = (l) => { if (l === level) return; level = l; const n = geometry(id, l); body.geometry = n.paint; parts.geometry = n.parts; head.geometry = n.head; tail.geometry = n.tail; for (const w of wheels) w.geometry = n.wheel; };
+  return { group, wheels, type: id, color, setDetail, setBrake: (on) => (tail.material = on ? mats.brake : mats.tail) };
 }

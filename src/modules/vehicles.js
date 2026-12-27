@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Spring } from '../core/spring.js';
 import { TYPES, RIDE, buildCar, wheelSpots, setLights } from '../lib/carModel.js';
-const MASS = 1100, GEARS = { R: -11, 0: 0, 1: 9, 2: 17, 3: 26, 4: 35, 5: 46 }, ACCEL = [0, 7.5, 5.8, 4.4, 3.4, 2.7], REST = 0.34, MAX = 7;
+const MASS = 1100, GEARS = { R: -11, 0: 0, 1: 9, 2: 17, 3: 26, 4: 35, 5: 46 }, ACCEL = [0, 7.5, 5.8, 4.4, 3.4, 2.7], REST = 0.34, MAX = 8;
 export const PAINT = [0xf4f4f2, 0xf4f4f2, 0xc8372f, 0x2f5fb8, 0x22242a, 0x22242a, 0xe0b52e, 0x3f8a5a, 0xa9aeb4, 0x6b2f7d];
 export const TRAFFIC = ['classic', 'classic', 'sedan', 'sedan', 'hatch', 'suv', 'coupe'];
 const n = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q0 = new THREE.Quaternion(), qh = new THREE.Quaternion(), qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
@@ -15,7 +15,7 @@ export default {
   model(type, color) { return buildCar(type, color); },
 
   spawn(x, z, heading, { type = 'sedan', color = 0xffffff, speed = 0 } = {}) {
-    if (this.list.length >= MAX) this.remove(this.list.find((o) => o !== this.driven));
+    if (this.list.length >= MAX) this.remove(this.list.find((o) => o !== this.driven && !o.keep) ?? this.list.find((o) => o !== this.driven));
     const { world, CANNON } = this.core.get('physics'), { scene } = this.core.get('render'), city = this.core.get('city'), t = TYPES[type];
     let slot = 0; while (this.list.some((v) => v.slot === slot)) slot++;
     const body = new CANNON.Body({ mass: MASS, angularDamping: 0.35, linearDamping: 0.015, allowSleep: false, collisionFilterGroup: 1 | (1 << (12 + slot)) });
@@ -65,7 +65,7 @@ export default {
 
   fixed(dt) {
     for (const v of this.list) {
-      const mine = v === this.driven, c = mine ? v.control : { throttle: 0, steer: 0, brake: false }, b = v.body, q = b.quaternion;
+      const mine = v === this.driven || !!v.ai, c = mine ? v.control : { throttle: 0, steer: 0, brake: false }, b = v.body, q = b.quaternion;
       const fx = 2 * (q.x * q.z + q.w * q.y), fy = 2 * (q.y * q.z - q.w * q.x), fz = 1 - 2 * (q.x * q.x + q.y * q.y), upY = 1 - 2 * (q.x * q.x + q.z * q.z);
       v.speed = b.velocity.x * fx + b.velocity.y * fy + b.velocity.z * fz; v.heading = Math.atan2(fx, fz); v.wheelsDown = v.ray.wheelInfos.filter((w) => w.isInContact).length;
       this.layFloor(v.floor, b.position);
