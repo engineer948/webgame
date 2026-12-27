@@ -9,7 +9,7 @@ const DRIVE = new Set(['tertiary', 'primary', 'trunk_link', 'trunk', 'residentia
 const MAIN = new Set(['primary', 'trunk', 'secondary', 'tertiary']);
 const STONE = [0xe3d3b0, 0xd9c6a0, 0xeadfc6, 0xcdb68f, 0xdcd2bf, 0xc9bda6, 0xe6d9c3];
 const GLASS = [0x9fb4c0, 0xa9bcc4, 0xb9c4c8];
-const CHUNK = 320, CELL = 40;
+const ROAD = 60, CHUNK = 320, CELL = 40;
 const FLAMES = new Set([253081850, 253082095, 253081914]);
 
 const UP = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(), Q = new THREE.Quaternion();
@@ -148,12 +148,14 @@ export default {
       }
     }
 
+    this.roadCells = new Map(); for (const e of this.edges) for (let i = 1; i < e.pts.length; i++) { const [ax, az] = e.pts[i - 1], [bx, bz] = e.pts[i], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 25) || 1; for (let t = 0; t <= n; t++) { const k = Math.floor((ax + (bx - ax) * t / n) / ROAD) + '|' + Math.floor((az + (bz - az) * t / n) / ROAD); let c = this.roadCells.get(k); if (!c) this.roadCells.set(k, (c = new Set())); c.add(e); } }
+
     // --- quru, dəniz, parklar
     const base = new Mesher(); this.land = d.land.map((l) => ring(l[0]));
     for (const l of this.land) base.flat(l, [], -0.15, col(0xffffff));
     const greens = [], paint = [];
     for (const [k, rs] of d.areas) { if (k === 0) continue; const q = rs.map(ring); paint.push([k, q]); if (k === 2) greens.push(q[0]); }
-    this.greens = greens; this.findLots(greens, chunk, asphalt, line);
+    this.greens = greens; this.findLots(greens, chunk, asphalt, line); this.pickSalon(); this.findRamps();
 
     const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), mats = {}; this.glowMats = [];
     const wallMat = (t, o = {}) => { const m = std({ map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, emissiveMap: t.emissiveMap, metalness: 1, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0, side: THREE.DoubleSide, ...o }); this.glowMats.push(m); return m; };
@@ -173,8 +175,27 @@ export default {
     return this;
   },
 
+  // Avtosalon başlanğıca ən yaxın ikinci dayanacaqdadır: birincisi gecə yığıncağına qalır
+  pickSalon() { const l = [...this.lots].sort((a, b) => Math.hypot(a.x - 831, a.z + 503) - Math.hypot(b.x - 831, b.z + 503)); if (l.length > 3) l[1].salon = true; },
+
+  // Tramplinlər: enli prospektlərin ortasında, iki istiqamətin arasında
+  findRamps() {
+    this.ramps = []; this.rampCells = new Map(); const L = 9, W = 4, T = 1.9;
+    for (const e of [...this.edges].filter((e) => e.main && e.w >= 11 && e.len > 75).sort((a, b) => b.len - a.len)) {
+      if (this.ramps.length >= 16) break; let s = e.len / 2, i = 1, l = 1; for (; i < e.pts.length; i++) { l = Math.hypot(e.pts[i][0] - e.pts[i - 1][0], e.pts[i][1] - e.pts[i - 1][1]); if (s <= l) break; s -= l; } if (i === e.pts.length || l < 56) continue;
+      s = Math.max(28, Math.min(l - 28, s)); const [ax, az] = e.pts[i - 1], dx = (e.pts[i][0] - ax) / l, dz = (e.pts[i][1] - az) / l, x = ax + dx * s, z = az + dz * s;
+      if (this.ramps.some((r) => Math.hypot(r.x - x, r.z - z) < 380) || this.lots.some((r) => Math.hypot(r.x - x, r.z - z) < 90) || Math.hypot(x - 831, z + 503) < 60) continue;
+      const r = { x, z, dx, dz, L, W, T, a: Math.atan2(dx, dz) }; this.ramps.push(r); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = Math.floor(x / 40) + i + '|' + (Math.floor(z / 40) + j); if (!this.rampCells.has(k)) this.rampCells.set(k, []); this.rampCells.get(k).push(r); }
+    }
+  },
+  rampAt(x, z) {
+    if (!this.rampCells?.size) return null; const c = this.rampCells.get(Math.floor(x / 40) + '|' + Math.floor(z / 40)); if (!c) return null;
+    for (const r of c) { const u = (x - r.x) * r.dx + (z - r.z) * r.dz, v = (x - r.x) * r.dz - (z - r.z) * r.dx; if (Math.abs(u) <= r.L / 2 && Math.abs(v) <= r.W / 2) { const t = u / r.L + 0.5; return { r, h: r.T * t * (0.55 + 0.45 * t), k: (r.T * (0.55 + 0.9 * t)) / r.L }; } } return null;
+  },
+
   // Yerin hündürlüyü: şəbəkənin üçbucaqları ilə eyni, ona görə təkər yola tam oturur
-  height(x, z) {
+  height(x, z) { const g = this.ground(x, z), r = this.rampAt(x, z); return r ? g + r.h : g; },
+  ground(x, z) {
     const t = this.terrain, u = (x - t.x0) / t.step, v = (z - t.z0) / t.step, i = Math.floor(u), j = Math.floor(v);
     if (i < 0 || j < 0 || i >= t.nx - 1 || j >= t.nz - 1) return 0;
     const a = u - i, b = v - j, k = j * t.nx + i, h = t.h, h10 = h[k + 1], h01 = h[k + t.nx];
@@ -182,7 +203,7 @@ export default {
   },
 
   normal(x, z, out) {
-    const e = 1.5, nx = this.height(x - e, z) - this.height(x + e, z), nz = this.height(x, z - e) - this.height(x, z + e), l = Math.hypot(nx, 2 * e, nz);
+    const e = 1.5, q = this.rampAt(x, z), nx = this.ground(x - e, z) - this.ground(x + e, z) - (q ? q.k * q.r.dx * 2 * e : 0), nz = this.ground(x, z - e) - this.ground(x, z + e) - (q ? q.k * q.r.dz * 2 * e : 0), l = Math.hypot(nx, 2 * e, nz);
     return out.set(nx / l, (2 * e) / l, nz / l);
   },
 
@@ -351,10 +372,13 @@ export default {
   onLand(x, z) { return this.land.some((l) => inside(l, x, z)); },
 
   nearestRoad(x, z, filter = () => true) {
-    let best = null, bd = Infinity;
-    for (const e of this.edges) if (filter(e)) for (let i = 1; i < e.pts.length; i++) {
-      const [ax, az] = e.pts[i - 1], [bx, bz] = e.pts[i], n = near({ ax, az, bx, bz }, x, z);
-      if (n.d < bd) { bd = n.d; best = { x: n.x, z: n.z, heading: Math.atan2(bx - ax, bz - az), edge: e, i, d: n.d }; }
+    let best = null, bd = Infinity; const ci = Math.floor(x / ROAD), cj = Math.floor(z / ROAD), seen = new Set();
+    for (let r = 0; r < 120 && bd > (r - 1) * ROAD; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j += Math.abs(i) === r ? 1 : Math.max(1, 2 * r)) for (const e of this.roadCells.get(ci + i + '|' + (cj + j)) ?? []) {
+      if (seen.has(e) || !filter(e)) continue; seen.add(e);
+      for (let i = 1; i < e.pts.length; i++) {
+        const [ax, az] = e.pts[i - 1], [bx, bz] = e.pts[i], n = near({ ax, az, bx, bz }, x, z);
+        if (n.d < bd) { bd = n.d; best = { x: n.x, z: n.z, heading: Math.atan2(bx - ax, bz - az), edge: e, i, d: n.d }; }
+      }
     }
     return best;
   },

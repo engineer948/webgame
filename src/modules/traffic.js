@@ -5,7 +5,7 @@ export default {
   id: 'traffic', optional: true,
   requires: ['city', 'vehicles', 'physics', 'player', 'render', 'sky'],
   init(core) {
-    this.core = core; this.cars = []; this.max = 30; this.near = []; this.scan = 0; this.fixed(0); return this;
+    this.core = core; this.cars = []; this.max = 30; this.still = 14; this.hits = []; core.on('crash', ({ vehicle, force, other }) => { if (other?.car && force > 3.5) this.hits.push([other.car, vehicle, force]); }); this.near = []; this.scan = 0; this.fixed(0); return this;
   },
   place(c, dt) { // zolaqdakı nöqtə: yolun oxundan sağa
     const p = c.edge.pts; let s = c.s, i = 1, l = 0;
@@ -14,12 +14,13 @@ export default {
     const x = p[i - 1][0] + dx * l * t - dz * off, z = p[i - 1][1] + dz * l * t + dx * off, k = dt ? Math.min(1, dt * 5) : 1, h = Math.atan2(dx, dz);
     c.x += (x - c.x) * k; c.z += (z - c.z) * k; c.heading += Math.atan2(Math.sin(h - c.heading), Math.cos(h - c.heading)) * k;
   },
-  add(edge) {
-    const { CANNON, world } = this.core.get('physics'), color = PAINT[Math.floor(Math.random() * PAINT.length)], m = this.core.get('vehicles').model(TRAFFIC[Math.floor(Math.random() * TRAFFIC.length)], color);
-    const c = { ...m, edge, s: Math.random() * edge.len, x: 0, z: 0, heading: 0, speed: 6, max: 8 + Math.random() * 6, stuck: 0 }; this.place(c, 0);
+  add(edge, parked = false) {
+    const { CANNON, world } = this.core.get('physics'), type = TRAFFIC[Math.floor(Math.random() * TRAFFIC.length)], color = type === 'cab' ? 0x4b1f63 : PAINT[Math.floor(Math.random() * PAINT.length)], m = this.core.get('vehicles').model(type, color);
+    const c = { ...m, edge, s: Math.random() * edge.len, x: 0, z: 0, heading: 0, speed: 6, max: 8 + Math.random() * 6, stuck: 0, parked }; this.place(c, 0);
+    if (parked) { const city = this.core.get('city'), k = edge.w / 2 + 0.95 - edge.w * (edge.oneway ? 0.2 : 0.25); c.speed = 0; c.x -= Math.cos(c.heading) * k; c.z += Math.sin(c.heading) * k; if (city.blocked(c.x, c.z, 1.6) || city.nearestRoad(c.x, c.z, (e) => e.cls !== 'service').d < edge.w / 2 + 0.6 || city.lampItems.some((l) => Math.hypot(l.x - c.x, l.z - c.z) < 3) || city.lots.some((l) => Math.hypot(l.x - c.x, l.z - c.z) < 30)) return; }
     if (this.cars.some((o) => Math.hypot(o.x - c.x, o.z - c.z) < 9) || this.core.get('vehicles').nearest(c, 9)) return;
     c.body = new CANNON.Body({ type: CANNON.Body.KINEMATIC, mass: 0, shape: new CANNON.Box(new CANNON.Vec3(1.04, 0.7, 2.1)) });
-    world.addBody(c.body); this.core.get('render').scene.add(c.group); this.cars.push(c); this.pose(c);
+    c.body.car = c; c.setDriver(!parked); world.addBody(c.body); this.core.get('render').scene.add(c.group); this.cars.push(c); this.pose(c);
   },
   pose(c) { this.core.get('city').place(c.group, c.x, c.z, c.heading, RIDE); c.body.position.set(c.x, c.group.position.y, c.z); c.body.quaternion.copy(c.group.quaternion); },
   drop(c) { this.core.get('physics').world.removeBody(c.body); c.group.removeFromParent(); this.cars.splice(this.cars.indexOf(c), 1); },
@@ -27,14 +28,18 @@ export default {
   take(c) { this.drop(c); return this.core.get('vehicles').spawn(c.x, c.z, c.heading, { type: c.type, color: c.color, speed: c.speed }); },
   fixed(dt) {
     const p = this.core.get('player');
+    for (const [c, v, force] of this.hits.splice(0)) if (this.cars.includes(c)) { // zərbədən sonra maşın həqiqi fizikaya keçir
+      const o = this.take(c), b = o.body.velocity, a = v.body.velocity; b.x += a.x * 0.55; b.z += a.z * 0.55; b.y += Math.min(2.5, force * 0.12); o.body.angularVelocity.y = (Math.random() - 0.5) * Math.min(5, force * 0.35);
+    }
     if ((this.scan -= dt) <= 0) {
       this.scan = 1;
       this.near = this.core.get('city').edges.filter((e) => e.cls !== 'service' && e.len > 15 && inRange(e.pts[0], p.pos, 60, 300));
       for (const c of [...this.cars]) if (Math.hypot(c.x - p.pos.x, c.z - p.pos.z) > 340) this.drop(c);
-      for (let i = this.cars.length; i < this.max && this.near.length; i++) this.add(this.near[Math.floor(Math.random() * this.near.length)]);
+      const still = this.cars.filter((c) => c.parked).length, any = () => this.near[Math.floor(Math.random() * this.near.length)];
+      for (let i = this.cars.length - still; i < this.max && this.near.length; i++) this.add(any()); for (let i = still; i < this.still && this.near.length; i++) this.add(any(), true);
     }
     for (const c of [...this.cars]) {
-      const fx = Math.sin(c.heading), fz = Math.cos(c.heading); let gap = 99;
+      if (c.parked) continue; const fx = Math.sin(c.heading), fz = Math.cos(c.heading); let gap = 99;
       const see = (x, z, r) => { const dx = x - c.x, dz = z - c.z, f = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (f > 0 && f < 18 && side < r) gap = Math.min(gap, f); };
       for (const o of this.cars) if (o !== c && Math.cos(o.heading - c.heading) > -0.3) see(o.x, o.z, 1.7);
       for (const v of this.core.get('vehicles').list) see(v.body.position.x, v.body.position.z, 2);

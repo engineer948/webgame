@@ -2,7 +2,7 @@
 const KEYS = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump',
-  KeyF: 'use', KeyE: 'use', KeyH: 'horn', KeyR: 'reset', KeyV: 'view', KeyN: 'time', KeyM: 'map',
+  KeyF: 'use', KeyE: 'use', KeyH: 'horn', KeyR: 'reset', KeyV: 'view', KeyN: 'time', KeyM: 'map', KeyT: 'taxi', KeyB: 'buy', KeyU: 'tune', KeyG: 'call',
 };
 export default {
   id: 'input',

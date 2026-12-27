@@ -28,7 +28,7 @@ export default {
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); Object.assign(this.sun.shadow.camera, { near: 1, far: 900 }); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.06; this.sun.shadow.radius = 2.5;
     const csm = new CSMShadowNode(this.sun, { cascades: 3, maxFar: 420, mode: 'practical', lightMargin: 260 }); csm.fade = true; this.sun.shadow.shadowNode = csm; this.csm = csm;
     addEventListener('resize', () => csm.mainFrustum && csm.updateFrustums());
-    const range = (l) => { csm.maxFar = [130, 240, 420][l]; if (csm.mainFrustum) csm.updateFrustums(); }; range(core.get('render').level); core.on('quality', range);
+    const range = (l) => { csm.maxFar = [130, 240, 420, 520][l]; if (csm.mainFrustum) csm.updateFrustums(); }; range(core.get('render').level); core.on('quality', range);
     scene.add(this.sun, this.sun.target); scene.fog = new THREE.Fog(0xffffff, 380, 4300);
     this.a = new THREE.Color(); this.b = new THREE.Color(); this.api = { hour: 17.7, night: 0, focus: new THREE.Vector3(), camera }; this.update(0); return this.api;
   },

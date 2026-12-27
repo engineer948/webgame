@@ -29,3 +29,8 @@ h1{margin:0;font-size:clamp(56px,13vw,150px);line-height:.9;font-weight:800;lett
 
 #race{position:fixed;left:16px;top:14px;text-shadow:0 2px 8px #000b}#rpos{display:block;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}#rinfo{font-weight:700}
 #count{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font-size:150px;line-height:1;font-weight:800;color:#ffd9a0;text-shadow:0 4px 24px #000c}
+
+#cash{font-size:22px;color:#a8f0b8;font-variant-numeric:tabular-nums}
+#gain{position:fixed;right:16px;top:56px;font-size:20px;font-weight:700;color:#a8f0b8;opacity:0;transition:opacity .25s;text-shadow:0 2px 8px #000c}#gain.on{opacity:1}#gain.minus{color:#ff9d8f}
+#stars{position:fixed;right:16px;top:88px;font-size:30px;line-height:1;color:#ffd23f;letter-spacing:2px;text-shadow:0 2px 8px #000c}#stars.cool{opacity:.35}
+#job{position:fixed;left:16px;top:14px;background:#000a;padding:8px 14px;border-radius:6px;font-weight:700}

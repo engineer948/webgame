@@ -16,9 +16,12 @@
 <div id="game"></div>
 <div id="hud">
   <canvas id="map" width="340" height="340"></canvas>
-  <div id="top"><span id="clock"></span><span id="backend"></span><button id="quality"></button><button id="mute">Səs: var</button></div>
+  <div id="top"><span id="cash"></span><span id="clock"></span><span id="backend"></span><button id="quality"></button><button id="mute">Səs: var</button></div>
   <div id="speed" hidden><b id="kmh">0</b> km/saat <i id="gear">1</i></div>
   <div id="drift" hidden><b id="dpts">0</b><span id="dinfo"></span></div>
+  <div id="gain"></div>
+  <div id="stars" hidden></div>
+  <div id="job" hidden></div>
   <div id="race" hidden><b id="rpos"></b><span id="rinfo"></span></div>
   <div id="count" hidden></div>
   <div id="hint" hidden></div>
@@ -26,11 +29,11 @@
 <div id="toast" role="status"></div>
 <div id="menu">
   <h1>Bakı</h1>
-  <p>Real küçələr, istədiyin maşın, heç bir qayda.</p>
+  <p>Real küçələr, istədiyin maşın, polis arxanda.</p>
   <button id="play" disabled>Oyna</button>
   <div id="load"><div id="bar"></div></div>
   <div id="status">Yüklənir</div>
-  <dl class="keys"><dt>WASD</dt><dd>hərəkət, sürmək</dd><dt>F</dt><dd>maşına min, düş</dd><dt>Shift</dt><dd>qaç</dd><dt>Boşluq</dt><dd>tullan, əl əyləci: dönəndə bas, drift başlayır</dd><dt>H</dt><dd>siqnal; gecə yığıncağında yarışı başladır</dd><dt>V, M, N, R</dt><dd>kamera, xəritə, vaxt, yola qayıt</dd></dl>
+  <dl class="keys"><dt>WASD</dt><dd>hərəkət, sürmək</dd><dt>F</dt><dd>maşına min, düş</dd><dt>Shift</dt><dd>qaç</dd><dt>Boşluq</dt><dd>tullan, əl əyləci: dönəndə bas, drift başlayır</dd><dt>H</dt><dd>siqnal; gecə yığıncağında yarışı başladır</dd><dt>T</dt><dd>taksi növbəsi</dd><dt>G</dt><dd>öz maşınını çağır</dd><dt>V, M, N, R</dt><dd>kamera, xəritə, vaxt, yola qayıt</dd></dl>
 </div>
 <div id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · <a href="CREDITS.md" target="_blank">Müəlliflər</a></div>
 </body>

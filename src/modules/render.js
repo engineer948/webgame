@@ -5,7 +5,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
-export const LEVELS = ['Aşağı', 'Orta', 'Yüksək'];
+export const LEVELS = ['Aşağı', 'Orta', 'Yüksək', 'Ultra'];
 export default {
   id: 'render',
   async init(core) {
@@ -19,18 +19,18 @@ export default {
     this.glow = uniform(0.3); const saved = localStorage.getItem('quality'); let level = saved === null ? 2 : Number(saved);
     let last = null;
     const build = () => {
-      const hi = level === 2, p = pass(scene, camera);
+      const hi = level >= 2, ultra = level === 3, p = pass(scene, camera);
       // Format bütün səviyyələrdə eynidir: hazır pipeline-lar səviyyə dəyişəndə də yararlı qalır
       p.setMRT(mrt({ output, normal: directionToColor(normalView), mr: vec2(metalness, roughness) }));
       for (const n of ['normal', 'mr']) p.getTexture(n).type = THREE.UnsignedByteType;
       let c = p.getTextureNode('output');
       if (level > 0) {
         const depth = p.getTextureNode('depth'), nt = p.getTextureNode('normal'), normal = sample((uv) => colorToDirection(nt.sample(uv))), mr = p.getTextureNode('mr');
-        const g = ao(depth, normal, camera); g.radius.value = 0.9; g.samples.value = hi ? 12 : 8; g.resolutionScale = 0.5; g.scale.value = 1.1; g.distanceExponent.value = 1.4;
+        const g = ao(depth, normal, camera); g.radius.value = 0.9; g.samples.value = ultra ? 16 : hi ? 12 : 8; g.resolutionScale = 0.5; g.scale.value = 1.1; g.distanceExponent.value = 1.4;
         const lit = c.rgb.mul(mix(float(1), g.getTextureNode().r, 0.8));
         if (hi) { // küçənin, maşının və şüşənin üstündə real əkslər
           const shine = smoothstep(0.62, 0.08, mr.g).mul(max(mr.r, 0.75)), r = ssr(c, depth, normal, shine, mr.g, camera);
-          r.maxDistance.value = 45; r.thickness.value = 0.35; r.quality.value = 0.35; r.opacity.value = 1; r.resolutionScale = 0.5; c = vec4(mix(lit, r.rgb, r.a.clamp(0, 0.85)), 1);
+          r.maxDistance.value = 45; r.thickness.value = 0.35; r.quality.value = ultra ? 0.6 : 0.35; r.opacity.value = 1; r.resolutionScale = ultra ? 1 : 0.5; c = vec4(mix(lit, r.rgb, r.a.clamp(0, 0.85)), 1);
         } else c = vec4(lit, 1);
       }
       const b = bloom(c, 0.3, 0.55, 1); b.strength = this.glow; let o = c.add(b);
@@ -38,13 +38,13 @@ export default {
       o = vec4(mix(vec3(grey), o.rgb, 1.08).mul(v), 1); post.outputNode = level === 0 ? o : smaa(o); post.needsUpdate = true; last?.dispose(); last = p;
     };
     const resize = () => {
-      renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1, 1.5][level])); renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1, 1.5, 2][level])); renderer.setSize(innerWidth, innerHeight);
       camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     };
     addEventListener('resize', resize); resize(); build();
     this.api = { renderer, scene, camera, backend: renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2', glow: this.glow, draw: () => post.render(),
       get level() { return level; },
-      setLevel(n, keep = true) { level = Math.max(0, Math.min(2, n)); if (keep) localStorage.setItem('quality', level); resize(); build(); core.emit('quality', level); } };
+      setLevel(n, keep = true) { level = Math.max(0, Math.min(3, n)); if (keep) localStorage.setItem('quality', level); resize(); build(); core.emit('quality', level); } };
     return this.api;
   },
 };

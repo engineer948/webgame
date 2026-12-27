@@ -75,7 +75,7 @@ export default {
     const input = this.core.get('input'), city = this.core.get('city');
     if (input.pressed('use')) {
       if (this.vehicle) this.exit();
-      else { const t = this.target(); if (t) { this.enter(t.v ?? this.core.get('traffic').take(t.t)); if (t.t) this.core.emit('toast', 'Ay qardaş, maşınımı hara aparırsan?!'); } }
+      else { const t = this.target(); if (t) { this.enter(t.v ?? this.core.get('traffic').take(t.t)); if (t.t) { this.core.emit('steal', t.t); if (!t.t.parked) this.core.emit('toast', 'Ay qardaş, maşınımı hara aparırsan?!'); } } }
     }
     if (input.pressed('jump') && !this.vehicle) this.jump = true;
     if (input.pressed('reset')) this.reset();
