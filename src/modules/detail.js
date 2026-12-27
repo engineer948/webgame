@@ -2,23 +2,34 @@
 // maşın və adamların yaxınlıq səviyyəsi (LOD). Uzaqda yüngül model qalır.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-const E = new THREE.Euler(), CELL = 40, UP = new THREE.Vector3(0, 1, 0), AWN = [0xb23a32, 0x2f6b4f, 0x2d4f86, 0xc98a2b, 0x7a3b5e];
+import { texture, positionWorld, vec2 } from 'three/tsl';
+import { crownPoint } from './city.js';
+import { KIND, ARCH, material } from '../lib/facade.js';
+const E = new THREE.Euler(), CELL = 40, UP = new THREE.Vector3(0, 1, 0), AWN = [0x7d2f28, 0x2e4a3b, 0x2c3a4d, 0xb9ad94, 0x54443a];
 const index = (list) => { const m = new Map(); for (const o of list) { const k = Math.floor(o.x / CELL) + '|' + Math.floor(o.z / CELL); if (!m.has(k)) m.set(k, []); m.get(k).push(o); } return m; };
 const solid = (g) => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); return g; };
 const join = (l) => mergeGeometries(l.map(solid));
 
-function windowGeometry(style) { // ölçülər fasad teksturasındakı pəncərələrlə üst-üstə düşür
-  const w = style ? 1.37 : 0.82, y0 = style ? 0.81 : 0.61, y1 = style ? 2.59 : 2.69, t = style ? 0.09 : 0.15, d = style ? 0.07 : 0.13;
-  const line = (s, w, a, b) => { s.moveTo(-w, a); s.lineTo(w, a); if (style) s.lineTo(w, b), s.lineTo(-w, b); else { s.lineTo(w, b - 0.46); s.quadraticCurveTo(0, b + 0.3, -w, b - 0.46); } s.closePath(); return s; };
-  const frame = (o, i, depth, z, bevel) => { const s = line(new THREE.Shape(), w + o, y0 - (style ? o : 0), y1 + o); s.holes.push(line(new THREE.Path(), w + i, y0 - i + (style ? 0 : 0.01), y1 + i)); return new THREE.ExtrudeGeometry(s, { depth, curveSegments: 14, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3 }).translate(0, 0, z); };
-  const rod = (x, y, sx, sy) => new THREE.CapsuleGeometry(0.022, Math.max(sx, sy), 4, 10).rotateZ(sx > sy ? Math.PI / 2 : 0).translate(x, y, 0.03);
-  const g = [frame(t, 0, d, 0, 0.022), frame(-0.005, -0.05, 0.03, 0.01, 0.01), rod(0, (y0 + y1) / 2, 0, y1 - y0 - 0.2)];
-  if (!style) {
-    g.push(rod(0, y0 + 1.32, w * 2 - 0.1, 0)); const sill = new THREE.Shape(); sill.moveTo(0, 0); sill.lineTo(0.24, 0); sill.quadraticCurveTo(0.27, 0.05, 0.22, 0.08); sill.lineTo(0.2, 0.12); sill.lineTo(0, 0.12); g.push(new THREE.ExtrudeGeometry(sill, { depth: w * 2 + 0.5, bevelEnabled: false, curveSegments: 6 }).rotateY(-Math.PI / 2).translate(w + 0.25, y0 - 0.14, 0));
-    for (const s of [1, -1]) { const b = new THREE.Shape(); b.moveTo(0, 0); b.quadraticCurveTo(0.03, 0.2, 0.18, 0.24); b.lineTo(0, 0.24); g.push(new THREE.ExtrudeGeometry(b, { depth: 0.12, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 8 }).rotateY(-Math.PI / 2).translate(s * w * 0.78 + 0.06, y0 - 0.38, 0)); }
-    const key = new THREE.Shape(); key.moveTo(-0.07, 0); key.lineTo(0.07, 0); key.lineTo(0.11, 0.34); key.lineTo(-0.11, 0.34); g.push(new THREE.ExtrudeGeometry(key, { depth: 0.17, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2 }).translate(0, y1 - 0.1, 0));
+// Pəncərə haşiyəsi: ölçülər facade.js-dəki KIND ilə eynidir. Şüşə və çərçivə şeyderdə divarın içindədir, burada yalnız daş hissə var.
+function windowGeometry(kind, arched) {
+  const K = KIND[kind], w = K.w / 2, y0 = K.y, y1 = K.y + K.h, t = kind ? 0.11 : 0.17, R = K.w * ARCH, g = [];
+  const line = (s, e) => { const W = w + e, T = y1 + e; s.moveTo(-W, y0); s.lineTo(W, y0); if (arched) { const r = R + e, cy = y1 - R, a = Math.asin(W / r); for (let i = 0; i <= 16; i++) { const q = a - (i / 16) * 2 * a; s.lineTo(Math.sin(q) * r, cy + Math.cos(q) * r); } } else { s.lineTo(W, T); s.lineTo(-W, T); } s.closePath(); return s; };
+  const ring = (o, i, depth) => { const s = line(new THREE.Shape(), o); s.holes.push(line(new THREE.Path(), i)); return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }); };
+  g.push(ring(t, 0.014, kind ? 0.03 : 0.06)); if (!kind) g.push(ring(t, t - 0.05, 0.1));
+  g.push(sweep([[0, 0], [0.13, 0], [0.17, 0.03], [0.17, 0.07], [0, 0.1]], K.w + t * 2 + 0.16).translate(0, y0 - 0.1, 0));
+  if (!kind) {
+    for (const s of [1, -1]) g.push(sweep([[0, 0], [0.03, 0.02], [0.11, 0.17], [0.11, 0.2], [0, 0.2]], 0.13).translate(s * (w + 0.02), y0 - 0.3, 0));
+    if (arched) { const k = new THREE.Shape(); k.moveTo(-0.08, 0); k.lineTo(0.08, 0); k.lineTo(0.12, 0.34); k.lineTo(-0.12, 0.34); g.push(new THREE.ExtrudeGeometry(k, { depth: 0.13, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }).translate(0, y1 - 0.05, 0)); }
+    else { g.push(sweep([[0, 0], [0.09, 0], [0.13, 0.05], [0.22, 0.09], [0.22, 0.14], [0, 0.17]], K.w + 0.7).translate(0, y1 + 0.3, 0)); for (const s of [1, -1]) g.push(sweep([[0, 0], [0.04, 0.02], [0.12, 0.22], [0.12, 0.26], [0, 0.26]], 0.12).translate(s * (w + 0.22), y1 + 0.05, 0)); }
   }
   return join(g);
+}
+function grilleGeometry() { // birinci mərtəbənin dəmir barmaqlığı
+  const K = KIND[3], w = K.w / 2, y = K.y + K.h / 2, g = []; for (let i = 0; i <= 8; i++) g.push(new THREE.CylinderGeometry(0.008, 0.008, K.h, 6).translate(-w + (i / 8) * K.w, y, 0.05)); for (const h of [-0.46, -0.16, 0.16, 0.46]) g.push(new THREE.CylinderGeometry(0.01, 0.01, K.w, 6).rotateZ(Math.PI / 2).translate(0, y + h * K.h, 0.05));
+  for (let i = 0; i < 4; i++) g.push(new THREE.TorusGeometry(0.11, 0.007, 6, 20).translate(-w + (i + 0.5) * K.w / 4, y, 0.05)); return join(g);
+}
+function railGeometry() { // yeni tikilidə fransız eyvanının şüşəli məhəccəri
+  const K = KIND[4], g = [new THREE.CylinderGeometry(0.022, 0.022, K.w + 0.1, 10).rotateZ(Math.PI / 2).translate(0, K.y + 1.05, 0.06), new THREE.CylinderGeometry(0.014, 0.014, K.w + 0.1, 8).rotateZ(Math.PI / 2).translate(0, K.y + 0.1, 0.06)]; for (let i = 0; i <= 14; i++) g.push(new THREE.CylinderGeometry(0.007, 0.007, 0.95, 6).translate(-K.w / 2 + (i / 14) * K.w, K.y + 0.575, 0.06)); return join(g);
 }
 function awningGeometry() { // dalğalı ətəkli parça markiza
   const N = 72, p = [], nr = [], idx = [], P = []; for (let j = 0; j <= 7; j++) { const t = j / 6; P.push(j < 7 ? [1.15 * t, -0.62 * t * t - 0.05 * Math.sin(t * Math.PI)] : [1.15, -0.62]); }
@@ -29,7 +40,7 @@ function awningGeometry() { // dalğalı ətəkli parça markiza
 }
 function leafGeometry() { // yaxın ağacın üstünə əlavə olunan xırda yarpaq topaları
   let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, p = [], n = [], u = [], idx = [], X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
-  for (let i = 0; i < 420; i++) { const a = r() * 6.283, y = r() * 2 - 1, q = Math.sqrt(1 - y * y), d = 1.35 + r() * 0.85, c = [Math.cos(a) * q * d, 3.9 + y * d * 1.12, Math.sin(a) * q * d], z = 0.2 + r() * 0.2, o = p.length / 3; Z.set(r() - 0.5, r() - 0.5, r() - 0.5).normalize(); X.set(0, 1, 0.1).cross(Z).normalize().multiplyScalar(z); Y.crossVectors(Z, X);
+  for (let i = 0; i < 420; i++) { const c = crownPoint(i, 420, r), z = 0.24 + r() * 0.2, o = p.length / 3; Z.set(r() - 0.5, r() - 0.5, r() - 0.5).normalize(); X.set(0, 1, 0.1).cross(Z).normalize().multiplyScalar(z); Y.crossVectors(Z, X);
     for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const v = [c[0] + X.x * e + Y.x * f, c[1] + X.y * e + Y.y * f, c[2] + X.z * e + Y.z * f], l = Math.hypot(v[0], v[1] - 3.5, v[2]); p.push(...v); n.push(v[0] / l, (v[1] - 3.5) / l, v[2] / l); u.push(e / 2 + 0.5, f / 2 + 0.5); } idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(idx); return g;
 }
@@ -45,7 +56,7 @@ function corniceGeometry() { // profilli karniz, altında oyma dayaqlar
   for (let i = 0; i < 5; i++) { const b = new THREE.Shape(); b.moveTo(0, -0.32); b.quadraticCurveTo(0.1, -0.32, 0.12, -0.2); b.quadraticCurveTo(0.14, -0.06, 0.34, -0.04); b.lineTo(0.34, 0.02); b.lineTo(0, 0.02); g.push(new THREE.ExtrudeGeometry(b, { depth: 0.13, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 8 }).rotateY(-Math.PI / 2).translate(-1.4 + i * 0.7 + 0.065, 0, 0)); }
   for (let i = 0; i < 16; i++) g.push(new THREE.BoxGeometry(0.1, 0.1, 0.08).translate(-1.64 + i * 0.2187, -0.42, 0.04)); return join(g);
 }
-const beltGeometry = () => join([sweep([[0, 0], [0.07, 0], [0.11, 0.04], [0.07, 0.09], [0.13, 0.13], [0.13, 0.19], [0, 0.22]], 3.5), ...[-1, 1].map((s) => box(0.9, 0.34, 0.05).translate(s * 0.875, -0.3, 0.02))]);
+const beltGeometry = () => join([sweep([[0, 0], [0.07, 0], [0.11, 0.04], [0.07, 0.09], [0.13, 0.13], [0.13, 0.19], [0, 0.22]], 3.5)]);
 function quoinGeometry() { const g = []; for (let i = 0; i < 6; i++) { const w = i % 2 ? 0.42 : 0.66; g.push(box(w, 0.5, 0.1, 0.022).translate(-w / 2 + 0.05, 0.27 + i * 0.5417, 0.02), box(1.08 - w, 0.5, 0.1, 0.022).rotateY(Math.PI / 2).translate(0.02, 0.27 + i * 0.5417, -(1.08 - w) / 2 + 0.05)); } return join(g); }
 function acGeometry() { // divardakı kondisioner: pər, barmaqlıq, borular
   const g = [box(0.86, 0.58, 0.32, 0.03).translate(0, 0, 0.27)]; for (let i = 0; i < 7; i++) g.push(new THREE.TorusGeometry(0.05 + i * 0.03, 0.005, 6, 36).translate(-0.12, 0, 0.44)); for (let i = 0; i < 5; i++) g.push(new THREE.BoxGeometry(0.05, 0.2, 0.012).translate(0, 0.12, 0).rotateY(0.5).rotateZ(i * 1.2566).translate(-0.12, 0, 0.425)); for (let i = 0; i < 9; i++) g.push(new THREE.BoxGeometry(0.16, 0.012, 0.02).translate(0.29, -0.2 + i * 0.05, 0.435));
@@ -63,16 +74,13 @@ export default {
   id: 'detail', optional: true,
   requires: ['render', 'city', 'player', 'vehicles', 'traffic', 'people'],
   init(core) {
-    this.core = core; const city = core.get('city'), wins = [[], []], awn = [], corners = [], benches = [], flowers = [];
-    for (const f of city.facades) {
-      const r = f.ring; let area = 0, run = 0; for (let k = 0; k < r.length; k++) { const a = r[k], b = r[(k + 1) % r.length]; area += a[0] * b[1] - b[0] * a[1]; }
-      for (let k = 0; k < r.length; k++) {
-        let a = r[k], b = r[(k + 1) % r.length]; if (area > 0 !== f.hole) [a, b] = [b, a]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.05) continue; if (!f.style && !f.hole && l > 5) { const n = area > 0 ? r[(k - 1 + r.length) % r.length] : r[(k + 2) % r.length], m = Math.hypot(n[0] - b[0], n[1] - b[1]); if (m > 5 && Math.abs(((b[0] - a[0]) * (n[0] - b[0]) + (b[1] - a[1]) * (n[1] - b[1])) / l / m) < 0.12 && (b[0] - a[0]) * (n[1] - b[1]) - (b[1] - a[1]) * (n[0] - b[0]) < 0) corners.push({ x: b[0], z: b[1], a: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), f }); } const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, half = f.style ? 1.5 : 1.08, ang = Math.atan2(-tz, tx);
-        for (let c = Math.ceil((run + half - 1.75) / 3.5) * 3.5 + 1.75 - run; c <= l - half; c += 3.5) wins[f.style].push({ x: a[0] + tx * c, z: a[1] + tz * c, a: ang, f });
-        if (f.shop !== false) for (let c = Math.ceil((run - 0.2) / 3.5) * 3.5 + 1.75 - run; c <= l - 1.6; c += 3.5) if (c > 1.6 && (Math.round(run + c) + r.length) % 3) awn.push({ x: a[0] + tx * c, y: f.shop + 3.28, z: a[1] + tz * c, a: ang, s: 1, c: AWN[Math.floor((run + c) / 3.5) % AWN.length] });
-        run += l;
-      }
-    }
+    this.core = core; const city = core.get('city'), wins = [[], [], [], [], []], awn = [], corners = [], benches = [], flowers = [], rnd = (a, b) => { const k = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return k - Math.floor(k); };
+    city.facades.forEach((f, n) => {
+      if (f.kind === 2) return; const at = (t) => ({ x: f.x + f.tx * t, z: f.z + f.tz * t, a: f.a, f });
+      if (f.shop) { const w = f.g.bw - 0.7; for (let i = 0; i < f.g.n; i++) if (w > 2.4 && rnd(i, f.seed) < 0.24) awn.push({ ...at((i + 0.5) * f.g.bw), y: f.ref + 3.02, s: [w / 3.1, 1, 1], c: AWN[Math.floor(rnd(f.seed, i) * AWN.length)] }); return; }
+      for (let i = 0; i < f.g.n; i++) wins[f.kind].push({ ...at((i + 0.5) * f.g.bw), i });
+      if (!f.kind && !f.hole && f.l > 5) { const e = city.facades[n + 1], q = [f, city.facades[n - 1]].concat(e ?? []); for (const o of q) if (o && o !== f && o.ref === f.ref && !o.shop && o.l > 5 && Math.hypot(o.x - f.x - f.tx * f.l, o.z - f.z - f.tz * f.l) < 0.1 && Math.abs(o.tx * f.tx + o.tz * f.tz) < 0.12 && f.tx * o.tz - f.tz * o.tx < 0) corners.push(at(f.l)); }
+    });
     for (const p of city.paths) for (let i = 1; i < p.pts.length; i++) { const [ax, az] = p.pts[i - 1], [bx, bz] = p.pts[i], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l; for (let t = 7; t < l - 3; t += 21) for (const e of [1, -1]) { const x = ax + dx * t - dz * 2.7 * e, z = az + dz * t + dx * 2.7 * e; if (!city.isGreen(x, z) || !city.isGreen(x - dz * e * 2, z + dx * e * 2)) continue; const y = city.height(x, z) - 0.15; if (((t * 7 + i) | 0) % 2) benches.push({ x, y, z, a: Math.atan2(dz * e, -dx * e), s: 1 }); else flowers.push({ x, y, z, a: t, s: 1 + (i % 3) * 0.2, c: [0xd8352f, 0xf0c531, 0xe46aa5, 0xf4f0ea, 0x8a4fc0][(i + (t | 0)) % 5] }); } }
     // Bordür daşları yalnız yaxınlaşanda, xana-xana hesablanır
     const curb = { map: new Map(), get(k) {
@@ -81,13 +89,15 @@ export default {
       for (const e of E) if (e.cls !== 'service') for (let i = 1; i < e.pts.length; i++) { const [ax, az] = e.pts[i - 1], [bx, bz] = e.pts[i], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l; for (let t = 1; t < l; t += 2) for (const s of [1, -1]) { const q = s * (e.w / 2 + 0.1), x = ax + dx * t - dz * q, z = az + dz * t + dx * q; if (Math.floor(x / CELL) !== ci || Math.floor(z / CELL) !== cj || on(x, z, e) || city.lots.some((o) => Math.hypot(o.road.x - x, o.road.z - z) < o.gap + 1.5)) continue; const k1 = city.ground(x + dx, z + dz), k0 = city.ground(x - dx, z - dz); out.push({ x, y: (k0 + k1) / 2, z, a: Math.atan2(-dz, dx), p: Math.atan2(k1 - k0, 2), s: 1 }); } }
       this.map.set(k, out); return out;
     } };
-    const top = (o, put) => { if (o.f.y1 - o.f.y0 > 5) put(o.x, o.f.y1 - 0.42, o.z, o.a, 1, o.f.c); }, belt = (o, put) => { for (let y = Math.ceil((o.f.y0 + 1) / 3.25) * 3.25; y + 3.05 < o.f.y1; y += 6.5) put(o.x, y + 0.02, o.z, o.a, 1, o.f.c); }, stack = (o, put) => { for (let y = Math.ceil(o.f.y0 / 3.25) * 3.25; y + 3.4 < o.f.y1; y += 3.25) put(o.x, y, o.z, o.a, 1, o.f.c); };
-    const cool = (o, put) => { const h = Math.abs(Math.sin(o.x * 12.9 + o.z * 78.2) * 43758.5) % 1; if (h < 0.4) put(o.x + Math.cos(o.a) * 1.75, Math.ceil((o.f.y0 + 1) / 3.25 + Math.floor(h * 10)) * 3.25 + 1.6, o.z - Math.sin(o.a) * 1.75, o.a, 1, 0xffffff, o.f.y1 - 2); };
-    const column = (o, put) => { const lo = o.f.style ? 0.7 : 0.25; for (let y = Math.ceil((o.f.y0 - lo) / 3.25) * 3.25; y + 3.05 < o.f.y1; y += 3.25) put(o.x, y, o.z, o.a, 1, o.f.c); }, one = (o, put) => put(o.x, o.y, o.z, o.a, o.s, o.c ?? 0xffffff);
+    const each = (o, f0, f) => { const { g, ref } = o.f; for (let j = f0; j < g.floors; j++) f(ref + j * g.fh, j); }, wide = (o) => [o.f.g.bw / 3.5, 1, 1];
+    const top = (o, put) => { if (o.f.y1 - o.f.ref > 5) put(o.x, o.f.y1 - 0.42, o.z, o.a, wide(o), o.f.c); }, belt = (o, put) => { if (o.f.g.floors > 1) put(o.x, o.f.ref + o.f.g.fh, o.z, o.a, wide(o), o.f.c); }, stack = (o, put) => each(o, 0, (y) => put(o.x, y, o.z, o.a, [1, o.f.g.fh / 3.25, 1], o.f.c));
+    const cool = (dense) => (o, put) => each(o, 1, (y, j) => { if (rnd(o.x + j * 3.1, o.z) < dense) put(o.x + Math.cos(o.a) * o.f.g.bw * 0.5, y + 1.05, o.z - Math.sin(o.a) * o.f.g.bw * 0.5, o.a, 0.92, 0xffffff); });
+    const column = (want) => (o, put) => { if (o.f.kind === 0 && (o.f.g.variant >= 0.45) !== want) return; each(o, 0, (y, j) => { if (j || o.i !== o.f.g.door) put(o.x, y, o.z, o.a, 1, o.f.c); }); }, ground = (o, put) => { if (rnd(o.f.seed, 3) < 0.45 && o.i !== o.f.g.door && o.f.g.floors) put(o.x, o.f.ref, o.z, o.a, 1, 0xffffff); }, upper = (o, put) => each(o, 1, (y) => put(o.x, y, o.z, o.a, 1, 0xffffff)), one = (o, put) => put(o.x, o.y, o.z, o.a, o.s, o.c ?? 0xffffff);
     const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.75, ...o });
-    this.pools = [[wins[0], windowGeometry(0), M({ side: THREE.DoubleSide }), [48, 85, 130], 5200, column], [wins[1], windowGeometry(1), M({ metalness: 0.4, roughness: 0.45, side: THREE.DoubleSide }), [48, 85, 130], 4200, column], [awn, awningGeometry(), M({ side: THREE.DoubleSide, roughness: 0.9 }), [70, 130, 200], 420, one],
+    const stone = () => { const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.82 }), P = positionWorld; m.colorNode = texture(material('stone').map, vec2(P.x.add(P.z).div(2.2), P.y.div(2.2))).rgb.mul(2.6); return m; };
+    this.pools = [[wins[0], windowGeometry(0, true), stone(), [48, 85, 130], 3600, column(true)], [wins[0], windowGeometry(0, false), stone(), [48, 85, 130], 3600, column(false)], [wins[3], windowGeometry(3, false), stone(), [40, 70, 110], 1400, column()], [wins[3], grilleGeometry(), M({ color: 0x25282a, metalness: 0.6, roughness: 0.5 }), [35, 60, 90], 260, ground], [wins[4], railGeometry(), M({ color: 0x2a2d30, metalness: 0.7, roughness: 0.35 }), [40, 70, 110], 1200, upper], [awn, awningGeometry(), M({ side: THREE.DoubleSide, roughness: 0.9 }), [70, 130, 200], 420, one],
       [city.trees, leafGeometry(), city.leafMat, [28, 60, 95], 420, one], [city.lampItems, binGeometry(), M({ color: 0x2a2f34, metalness: 0.6, roughness: 0.45, side: THREE.DoubleSide }), [60, 110, 160], 90, one],
-      [wins[0], corniceGeometry(), M({ side: THREE.DoubleSide }), [45, 85, 130], 1100, top], [wins[0], beltGeometry(), M({ side: THREE.DoubleSide }), [35, 70, 110], 1800, belt], [corners, quoinGeometry(), M({}), [45, 80, 120], 900, stack], [wins[0], acGeometry(), M({ color: 0xd9d9d4, metalness: 0.2, roughness: 0.5 }), [35, 65, 100], 420, cool],
+      [wins[0], corniceGeometry(), stone(), [45, 85, 130], 1100, top], [wins[0], beltGeometry(), stone(), [35, 70, 110], 1800, belt], [corners, quoinGeometry(), stone(), [45, 80, 120], 900, stack], [wins[0], acGeometry(), M({ color: 0xd9d9d4, metalness: 0.2, roughness: 0.5 }), [35, 65, 100], 220, cool(0.1)], [wins[1], acGeometry(), M({ color: 0xcfcfc8, metalness: 0.2, roughness: 0.5 }), [40, 75, 110], 520, cool(0.3)],
       [city.bal, balconyGeometry(), M({ color: 0x23272c, metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide }), [40, 75, 120], 420, one], [curb, curbGeometry(), M({ color: 0xb9b5ac, roughness: 0.85 }), [45, 80, 120], 900, one], [benches, benchGeometry(), M({ color: 0x7a5233, roughness: 0.7 }), [45, 85, 120], 160, one], [flowers, flowerGeometry(), M({ roughness: 0.8 }), [35, 60, 90], 160, one]].map(([list, geo, mat, r, max, each]) => {
       const mesh = new THREE.InstancedMesh(geo, mat, max); mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; core.get('render').scene.add(mesh); return { cells: list.get ? list : index(list), mesh, r, max, each, at: null };
     });
@@ -97,7 +107,7 @@ export default {
   fill(p, x, z, r) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color(), n = Math.ceil(r / CELL), i0 = Math.floor(x / CELL), j0 = Math.floor(z / CELL), near = []; let k = 0;
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const o of p.cells.get(i0 + i + '|' + (j0 + j)) ?? []) { const d = Math.hypot(o.x - x, o.z - z); if (d < r) near.push([d, o]); }
-    near.sort((a, b) => a[0] - b[0]); for (const [, o] of near) p.each(o, (x, y, z, a, e, col, lim) => { if (k >= p.max || y > lim) return; p.mesh.setMatrixAt(k, m.compose(v.set(x, y, z), o.p ? q.setFromEuler(E.set(0, a, o.p, 'YXZ')) : q.setFromAxisAngle(UP, a), s.setScalar(e))); p.mesh.setColorAt(k++, c.setHex(col)); });
+    near.sort((a, b) => a[0] - b[0]); for (const [, o] of near) p.each(o, (x, y, z, a, e, col) => { if (k >= p.max) return; p.mesh.setMatrixAt(k, m.compose(v.set(x, y, z), o.p ? q.setFromEuler(E.set(0, a, o.p, 'YXZ')) : q.setFromAxisAngle(UP, a), Array.isArray(e) ? s.set(...e) : s.setScalar(e))); p.mesh.setColorAt(k++, c.setHex(col)); });
     p.mesh.count = k; p.mesh.visible = k > 0; p.mesh.instanceMatrix.needsUpdate = p.mesh.instanceColor.needsUpdate = true;
   },
   update(dt) {

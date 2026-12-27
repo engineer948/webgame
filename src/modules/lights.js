@@ -1,6 +1,6 @@
 // Gecə işıqları: yaxın fənərlər və sürülən maşının faraları həqiqi işıq saçır.
 import * as THREE from 'three';
-const N = 8;
+const N = 10;
 export default {
   id: 'lights', optional: true,
   requires: ['render', 'city', 'sky', 'player', 'vehicles'],

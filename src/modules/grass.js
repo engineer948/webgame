@@ -1,6 +1,6 @@
 // Oyunçunun ətrafındakı parklarda həqiqi ot. Kamera ilə birlikdə yerdəyişmə edir.
 import * as THREE from 'three';
-import { attribute, positionLocal, uniform, sin, vec3, positionWorld, instanceIndex, float, mix } from 'three/tsl';
+import { attribute, positionLocal, uniform, sin, vec3, positionWorld, instanceIndex, float, mix, normalViewGeometry } from 'three/tsl';
 const CELL = 0.72, R = 46;
 export default {
   id: 'grass', optional: true,
@@ -11,7 +11,7 @@ export default {
       pos.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + lx, h, z + lz); tip.push(0, 0, 1); for (let k = 0; k < 3; k++) nor.push(0, 1, 0); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('tip', new THREE.Float32BufferAttribute(tip, 1));
     this.t = uniform(0); const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.95 }), tp = attribute('tip', 'float'), ph = float(instanceIndex).mul(0.37);
-    m.colorNode = mix(vec3(0.17, 0.22, 0.075), vec3(0.36, 0.45, 0.16), tp); m.positionNode = positionLocal.add(vec3(sin(this.t.mul(2.1).add(ph)).mul(0.045), 0, sin(this.t.mul(1.7).add(ph)).mul(0.03)).mul(tp));
+    m.normalNode = normalViewGeometry.normalize(); m.colorNode = mix(vec3(0.17, 0.22, 0.075), vec3(0.36, 0.45, 0.16), tp); m.positionNode = positionLocal.add(vec3(sin(this.t.mul(2.1).add(ph)).mul(0.045), 0, sin(this.t.mul(1.7).add(ph)).mul(0.03)).mul(tp));
     this.max = Math.ceil((2 * R / CELL) ** 2); this.mesh = new THREE.InstancedMesh(g, m, this.max); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; scene.add(this.mesh); this.at = null;
     core.on('quality', (l) => (this.mesh.visible = l > 0)); this.mesh.visible = core.get('render').level > 0; return this;
   },

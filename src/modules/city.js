@@ -2,13 +2,16 @@
 // Fayl formatı assets/map/README.md-də yazılıb. Başqa şəhər üçün baku.json-u dəyişmək kifayətdir.
 import { soak } from '../lib/wet.js';
 import * as THREE from 'three';
-import { uniform, texture, positionWorld, normalMap, vec2, vec3, float, mix, smoothstep, mx_fractal_noise_float, fract, step, uv } from 'three/tsl';
-import { asphalt as asphaltTex, paving, water, leaves, facade, shops, tex, canvas, normalFrom } from '../lib/textures.js';
+import { uniform, texture, positionWorld, normalMap, vec2, vec3, float, mix, smoothstep, mx_fractal_noise_float, fract, step, uv, vec4, normalWorldGeometry, normalViewGeometry, cameraViewMatrix } from 'three/tsl';
+import { water, leaves, tex, canvas } from '../lib/textures.js';
+import { U as light, layout, shopLayout, facadeMaterial, shopMaterial, material } from '../lib/facade.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const DRIVE = new Set(['tertiary', 'primary', 'trunk_link', 'trunk', 'residential', 'service', 'secondary', 'primary_link',
   'unclassified', 'living_street', 'secondary_link', 'tertiary_link']);
 const MAIN = new Set(['primary', 'trunk', 'secondary', 'tertiary']);
-const STONE = [0xe3d3b0, 0xd9c6a0, 0xeadfc6, 0xcdb68f, 0xdcd2bf, 0xc9bda6, 0xe6d9c3];
+// Divar rəngləri: əhəngdaşı, panel, məhəllə suvağı, yeni tikili üzlüyü
+const PAINT = [[0xe9dfc9, 0xdfd0b2, 0xeee8da, 0xd6c8a9, 0xe2dbcc, 0xcdc3b0, 0xeadfc8], [0xcfcac0, 0xc3beb2, 0xd6cdb8, 0xb9bdbd, 0xd4c4ae], [], [0xe4d5b4, 0xd9c7a3, 0xcfd3cc, 0xe0c9a8, 0xc7b795, 0xb9c4c6, 0xe6dfd0, 0xd3b48f, 0xd8d2c2], [0xe2d6c0, 0xcfc0a4, 0xdedad2, 0xc4b496, 0xb7aea0]];
+const ROOF = [0x8d877c, 0x6f6b66, 0xa39a8a, 0x7b7670];
 const GLASS = [0x9fb4c0, 0xa9bcc4, 0xb9c4c8];
 const ROAD = 60, CHUNK = 320, CELL = 40;
 const FLAMES = new Set([253081850, 253082095, 253081914]);
@@ -43,18 +46,28 @@ class Mesher {
       if (out > 0) quad(P(A, 0, y), P(B, 0, y), P(B, out, y), P(A, out, y), [0, -1, 0]); if (inner) quad(P(B, -inner, y), P(A, -inner, y), P(A, -inner, y + h), P(B, -inner, y + h), [-nx, 0, -nz]);
     }
   }
-  walls(ring, y0, y1, c, shop = false, hole = false) { // hole: daxili həyət, üzü içəri baxır
-    let area = 0;
+  // Hər divar öz pəncərə bölgüsünü daşıyır: fa = pəncərə addımı, mərtəbə, mərtəbə sayı, uzunluq; fb = bina ədədi, hündürlük, qapı, variant
+  walls(ring, y0, y1, c, { kind, seed, ref = y0, hole = false, shop = false, out = null }) {
+    this.fa ??= []; this.fb ??= []; let area = 0;
     for (let k = 0; k < ring.length; k++) { const a = ring[k], b = ring[(k + 1) % ring.length]; area += a[0] * b[1] - b[0] * a[1]; }
-    let run = 0;
+    let long = 0; for (let k = 0; k < ring.length; k++) { const a = ring[k], b = ring[(k + 1) % ring.length]; long = Math.max(long, Math.hypot(b[0] - a[0], b[1] - a[1])); }
     for (let k = 0; k < ring.length; k++) {
       let a = ring[k], b = ring[(k + 1) % ring.length]; if (area > 0 !== hole) [a, b] = [b, a];
       const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); if (l < 0.05) continue;
-      const nx = -dz / l, nz = dx / l, u0 = run / 28, u1 = (run + l) / 28, v0 = shop ? 0 : y0 / 26, v1 = shop ? 1 : y1 / 26;
-      const o = this.vert(a[0], y0, a[1], nx, 0, nz, u0, v0, c);
-      this.vert(b[0], y0, b[1], nx, 0, nz, u1, v0, c); this.vert(b[0], y1, b[1], nx, 0, nz, u1, v1, c); this.vert(a[0], y1, a[1], nx, 0, nz, u0, v1, c);
-      this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); run += l;
+      const nx = -dz / l, nz = dx / l, H = y1 - ref, g = shop ? shopLayout(l, H, seed) : layout(kind, l, H, seed, !hole && l > long * 0.55 && ref <= y0 + 9 && !out?.above), v0 = y0 - ref, v1 = y1 - ref;
+      const o = this.vert(a[0], y0, a[1], nx, 0, nz, 0, v0, c);
+      this.vert(b[0], y0, b[1], nx, 0, nz, l, v0, c); this.vert(b[0], y1, b[1], nx, 0, nz, l, v1, c); this.vert(a[0], y1, a[1], nx, 0, nz, 0, v1, c);
+      for (let q = 0; q < 4; q++) { this.fa.push(g.bw, g.fh, g.floors, l); this.fb.push(seed, H, g.door, g.variant); }
+      this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); out?.list.push({ x: a[0], z: a[1], tx: dx / l, tz: dz / l, a: Math.atan2(-dz, dx), l, g, kind, seed, ref, y1, c: out.trim, hole, shop });
     }
+  }
+  // Məhəllə evinin çardaq damı: dörd yamac, saçaq kənara çıxır
+  hip(r, y, c) {
+    const d = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]); if (r.length !== 4) return false; let turn = 0; for (let k = 0; k < 4; k++) { const a = r[k], b = r[(k + 1) % 4], e = r[(k + 2) % 4]; turn += Math.sign((b[0] - a[0]) * (e[1] - b[1]) - (b[1] - a[1]) * (e[0] - b[0])); } if (Math.abs(turn) !== 4) return false;
+    const cx = (r[0][0] + r[1][0] + r[2][0] + r[3][0]) / 4, cz = (r[0][1] + r[1][1] + r[2][1] + r[3][1]) / 4; let q = r.map(([x, z]) => { const l = Math.hypot(x - cx, z - cz), k = (l + 0.55) / l; return [cx + (x - cx) * k, cz + (z - cz) * k]; }); if (d(q[0], q[1]) < d(q[1], q[2])) q = [q[1], q[2], q[3], q[0]];
+    const w = Math.min(d(q[1], q[2]), d(q[3], q[0])), L = Math.min(d(q[0], q[1]), d(q[2], q[3])); if (w > 16 || w < 3) return false; const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], A = m(q[3], q[0]), B = m(q[1], q[2]), t = Math.min(0.5, (w * 0.5) / L), top = y + Math.min(2.8, w * 0.27) + 0.05, R0 = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], R1 = [B[0] + (A[0] - B[0]) * t, B[1] + (A[1] - B[1]) * t], e = y + 0.05;
+    const face = (pts) => { const [a, b] = pts, ux = (b[0] - a[0]) / d(a, b), uz = (b[2] - a[2]) / d(a, b) || 0, V = pts.map((p) => new THREE.Vector3(...p)), X = V[1].clone().sub(V[0]).normalize(), n = X.clone().cross(V[2].clone().sub(V[0])).normalize(); const flip = n.y < 0; if (flip) n.negate(); const S = new THREE.Vector3().crossVectors(n, X); if (S.y < 0) S.negate(); const o = this.p.length / 3; for (const p of V) { const v = p.clone().sub(V[0]); this.vert(p.x, p.y, p.z, n.x, n.y, n.z, v.dot(X) / 2.2, v.dot(S) / 2.2, c); } for (let i = 2; i < V.length; i++) flip ? this.i.push(o, o + i, o + i - 1) : this.i.push(o, o + i - 1, o + i); };
+    const E = (p) => [p[0], e, p[1]], T = (p) => [p[0], top, p[1]]; face([E(q[0]), E(q[1]), T(R1), T(R0)]); face([E(q[2]), E(q[3]), T(R0), T(R1)]); face([E(q[1]), E(q[2]), T(R1)]); face([E(q[3]), E(q[0]), T(R0)]); return true;
   }
   ribbon(line, w, y, c) { // relyefin üstünə sərilir: ən çox 6 m-lik parçalar
     const H = this.H, pts = [line[0]];
@@ -77,6 +90,7 @@ class Mesher {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    if (this.fa) { g.setAttribute('fa', new THREE.Float32BufferAttribute(this.fa, 4)); g.setAttribute('fb', new THREE.Float32BufferAttribute(this.fb, 4)); }
     g.setIndex(this.i); g.computeBoundingSphere();
     return new THREE.Mesh(g, mat);
   }
@@ -95,7 +109,7 @@ export default {
     const col = (h) => new THREE.Color(h), chunks = new Map();
     const chunk = (x, z) => {
       const k = Math.floor(x / CHUNK) + '|' + Math.floor(z / CHUNK);
-      if (!chunks.has(k)) chunks.set(k, { w0: new Mesher(), w1: new Mesher(), w2: new Mesher(), shop: new Mesher(), roof: new Mesher(), road: new Mesher(H), side: new Mesher(H), line: new Mesher(H) });
+      if (!chunks.has(k)) chunks.set(k, { w0: new Mesher(), w1: new Mesher(), w2: new Mesher(), w3: new Mesher(), w4: new Mesher(), shop: new Mesher(), roof: new Mesher(), tiles: new Mesher(), iron: new Mesher(), road: new Mesher(H), side: new Mesher(H), line: new Mesher(H) });
       return chunks.get(k);
     };
 
@@ -105,17 +119,18 @@ export default {
     const flameRings = [];
     for (const [id, h10, m10, , rings] of d.buildings) {
       const rs = rings.map(ring), out = rs[0], [x, z] = out[0], g0 = Math.min(...out.map((p) => H(...p))), min = m10 * S + g0 - (m10 ? 0 : 1), h = Math.max(3, h10 * S) + g0;
-      const c = col(h10 > 450 ? GLASS[id % GLASS.length] : STONE[id % STONE.length]), roof = c.clone().multiplyScalar(0.72);
+      const tall = h10 * S, kind = tall > 45 ? 2 : tall > 26 ? (id % 5 < 3 ? 1 : 4) : tall < 8.6 ? 3 : id % 6 === 0 ? 1 : id % 9 === 1 ? 4 : 0, seed = (id * 0.61803398875) % 1, tone = kind === 2 ? GLASS : PAINT[kind], c = col(tone[id % tone.length]), roof = col(ROOF[id % ROOF.length]);
       const flame = FLAMES.has(id);
       if (flame) flameRings.push({ ring: out, h: h - g0, g: g0 });
       else {
         const ch = chunk(x, z);
-        const style = h10 > 450 ? 2 : h10 > 260 || id % 5 === 0 ? 1 : 0, hasShop = !m10 && h10 > 85 && id % 5 < 3, base = Math.max(...out.map((p) => H(...p))) + 4.1, trim = c.clone().lerp(col(0xffffff), 0.25), shopping = hasShop && base < h - 3, split = shopping;
-        for (const r of rs) { const hole = r !== out, split = shopping && !hole; ch['w' + style].walls(r, split ? base : min, h, c, false, hole); if (style < 2) this.facades.push({ ring: r, y0: split ? base : min + 1.2, y1: h, style, c: trim.getHex(), hole, shop: split && base - 4.4 }); if (split) { ch.shop.walls(r, base - 4.4, base, c, true); ch['w' + style].walls(r, min, base - 4.4, c); } }
-        if (split) ch.roof.ledge(out, base - 0.12, 0.28, 0.2, trim); if (h10 > 45 && style < 2) { ch.roof.ledge(out, h - 0.45, 0.45, 0.38, trim); ch.roof.ledge(out, h, 0.75, 0, trim, 0.22); } else if (style === 2) ch.roof.ledge(out, h, 1.4, 0, col(0x59646b), 0.3);
+        const lo = Math.max(...out.map((p) => H(...p))), hasShop = !m10 && h10 > 85 && kind !== 2 && id % 5 < 3, base = lo + 4.45, trim = c.clone().lerp(col(0xffffff), 0.2), split = hasShop && base < h - 3, ref = m10 ? min : Math.min(lo + 0.1, Math.max(g0, h - Math.max(2.95, (h - g0) * 0.6)));
+        for (const r of rs) { const hole = r !== out, s = split && !hole, o = { list: this.facades, trim: trim.clone().multiplyScalar(0.78).getHex(), above: s || m10 > 0 }; ch['w' + kind].walls(r, s ? base : min, h, c, { kind, seed, hole, ref: s ? base : ref, out: o }); if (s) { ch.shop.walls(r, min, base, c, { kind, seed, ref: base - 4.4, shop: true, out: o }); } }
+        if (split) ch.roof.ledge(out, base - 0.16, 0.32, 0.22, trim);
+        const hip = kind === 3 && !m10 && rs.length === 1 && id % 5 < 3 && ch[id % 3 ? 'iron' : 'tiles'].hip(out, h, col(id % 3 ? [0x9aa09f, 0x8a5b48, 0x7d8a86, 0x9c8f80][id % 4] : 0xc9a899));
+        if (!hip) { if (kind === 0 || kind === 4) { ch.roof.ledge(out, h - 0.45, 0.45, kind ? 0.12 : 0.38, trim); ch.roof.ledge(out, h, 0.75, 0, trim, 0.22); } else if (kind === 2) ch.roof.ledge(out, h, 1.4, 0, col(0x59646b), 0.3); else ch.roof.ledge(out, h, kind === 1 ? 0.6 : 0.35, 0.06, c, 0.2); }
         ch.roof.flat(out, rs.slice(1), h, roof);
-        let cx = 0, cz = 0; for (const p of out) { cx += p[0] / out.length; cz += p[1] / out.length; } if (h10 > 60 && inside(out, cx, cz)) this.tops.push([cx, h, cz, id]);
-        if (style === 0 && h10 > 95) this.balconies(out, split ? base : g0 + 3, h, id);
+        let cx = 0, cz = 0; for (const p of out) { cx += p[0] / out.length; cz += p[1] / out.length; } if (!hip && h10 > 60 && inside(out, cx, cz)) this.tops.push([cx, h, cz, id]);
       }
       if (m10 < 30) for (const r of rs) for (let i = 0; i < r.length; i++) {
         const a = r[i], b = r[(i + 1) % r.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.05) continue;
@@ -128,7 +143,7 @@ export default {
     // --- yollar və hərəkət qrafı
     this.nodes = new Map(); this.edges = []; this.paths = [];
     const node = (p) => { const k = p[0].toFixed(1) + '|' + p[1].toFixed(1); if (!this.nodes.has(k)) this.nodes.set(k, { x: p[0], z: p[1], out: [] }); return this.nodes.get(k); };
-    const asphalt = col(0xc4c4c8), side = col(0xcfc8ba), foot = col(0xd8cdb8), line = col(0xe9e6dc), lamps = [];
+    const asphalt = col(0xa9a9ad), side = col(0xcfc8ba), foot = col(0xd8cdb8), line = col(0xe9e6dc), lamps = [];
     for (const [ci, w10, flatPts, oneway] of d.roads) {
       const cls = d.roadClasses[ci], w = w10 * S, pts = ring(flatPts), drive = DRIVE.has(cls);
       let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
@@ -158,19 +173,24 @@ export default {
     for (const [k, rs] of d.areas) { if (k === 0) continue; const q = rs.map(ring); paint.push([k, q]); if (k === 2) greens.push(q[0]); }
     this.greens = greens; this.findLots(greens, chunk, asphalt, line); this.pickSalon(); this.findRamps();
 
-    const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), wetStd = (o, w) => soak(new THREE.MeshStandardNodeMaterial({ vertexColors: true, ...o }), w), mats = {}; this.glowMats = [];
-    const wallMat = (t, o = {}) => { const m = std({ map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, emissiveMap: t.emissiveMap, metalness: 1, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0, side: THREE.DoubleSide, ...o }); this.glowMats.push(m); return m; };
-    for (let k = 0; k < 3; k++) mats['w' + k] = wallMat(facade(k)); mats.shop = wallMat(shops()); mats.roof = std({ roughness: 0.85, side: THREE.DoubleSide });
-    this.roadMat = mats.road = wetStd({ ...asphaltTex(), roughness: 1 }, { dark: 0.55 }); mats.side = wetStd({ ...paving(), roughness: 0.75 }, { pool: 0.6, dark: 0.4 }); mats.line = wetStd({ roughness: 0.55 }, { dark: 0.2 });
+    const wetStd = (o, w) => soak(new THREE.MeshStandardNodeMaterial({ vertexColors: true, ...o }), w), mats = {};
+    const sun = core.modules.get('sky').u.sun, sheet = (n) => material(n), T = { road: sheet('road'), paving: sheet('paving'), tiles: sheet('tiles'), iron: sheet('iron'), gravel: sheet('gravel'), stone: sheet('stone') };
+    for (let k = 0; k < 5; k++) mats['w' + k] = facadeMaterial(k, sun); mats.shop = shopMaterial(sun);
+    // Foto teksturanın normal xəritəsi: z ayrıca saxlanmır, b kanalı parlaqlıqdır
+    const photo = (t, q, k = 1) => { const n = texture(t.nor, q), v = n.xy.mul(2).sub(1).mul(k), m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.normalNode = normalMap(vec3(v.mul(0.5).add(0.5), 1)); m.roughnessNode = n.z; return m; };
+    for (const n of ['tiles', 'iron']) { mats[n] = photo(T[n], uv()); mats[n].colorNode = texture(T[n].map, uv()).rgb.mul(1.6); if (n === 'iron') mats[n].metalnessNode = float(0.35); }
+    { const up = step(0.6, normalWorldGeometry.y), P = positionWorld, flat = P.xz.div(3.5), wall = vec2(P.x.add(P.z).div(2.2), P.y.div(2.2)), m = (mats.roof = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.colorNode = mix(texture(T.stone.map, wall).rgb, texture(T.gravel.map, flat).rgb, up).mul(2.1); m.roughnessNode = float(0.88); }
+    const ground = (t, scale, k, bright) => { const q = positionWorld.xz.div(scale), far = texture(t.map, q.div(9.7)).rgb.dot(vec3(0.33)).mul(1.4).add(0.5), m = photo(t, uv(), k), n = texture(t.nor, q), v = n.xy.mul(2).sub(1).mul(k); m.colorNode = texture(t.map, q).rgb.mul(bright).mul(far); m.roughnessNode = n.z; m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(v.x, 0, v.y.negate())), 0)).xyz.normalize(); return m; };
+    this.nightWet = uniform(0); const road = ground(T.road, 5, 0.9, 0.62); road.roughnessNode = road.roughnessNode.mul(float(1).sub(this.nightWet.mul(0.52))); mats.road = soak(road, { dark: 0.55 }); mats.side = soak(ground(T.paving, 3, 0.8, 1.35), { pool: 0.6, dark: 0.4 }); mats.line = wetStd({ roughness: 0.55 }, { dark: 0.2 });
     const detail = tex(canvas(512, 512, (g) => { g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 26000; i++) { const v = 70 + Math.random() * 130; g.fillStyle = `rgba(${v},${v},${v},.35)`; g.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1 + Math.random() * 3); } }), false);
     const groundMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); groundMat.colorNode = texture(this.groundTexture(paint, 4096)).rgb.mul(texture(detail, positionWorld.xz.div(5)).r.mul(1.1).add(0.45)).mul(texture(detail, positionWorld.xz.div(47)).r.mul(0.7).add(0.65));
     soak(groundMat, { pool: 0, dark: 0.35, film: 0.6 }); this.relief(scene, groundMat, base);
-    for (const c of chunks.values()) for (const k in mats) { const m = c[k].mesh(mats[k]); if (!m) continue; m.receiveShadow = true; m.castShadow = k[0] === 'w' || k === 'shop' || k === 'roof'; scene.add(m); }
+    for (const c of chunks.values()) for (const k in mats) { const m = c[k].mesh(mats[k]); if (!m) continue; m.receiveShadow = true; m.castShadow = k[0] === 'w' || ['shop', 'roof', 'tiles', 'iron'].includes(k); scene.add(m); }
     this.time = uniform(0); const wn = water(), seaMat = new THREE.MeshStandardNodeMaterial({ color: 0x07303c, roughness: 0.09, metalness: 0.25 }), wu = positionWorld.xz.div(26);
     const n1 = texture(wn, wu.add(vec2(this.time.mul(0.018), this.time.mul(0.011)))).rgb, n2 = texture(wn, wu.mul(2.7).sub(vec2(this.time.mul(0.03), this.time.mul(0.014)))).rgb; seaMat.normalNode = normalMap(n1.add(n2).mul(0.5), vec2(0.55));
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000, 40, 40).rotateX(-Math.PI / 2), seaMat); sea.position.y = -1.6; sea.receiveShadow = true; scene.add(sea);
 
-    this.flames(scene, flameRings); this.plants(scene, greens, 3600); this.lamps(scene, lamps); this.details(scene);
+    this.flames(scene, flameRings); this.plants(scene, greens, 3600); this.lamps(scene, lamps); this.balconies(); this.shopLights(); this.details(scene);
     this.drawMap();
     this.active = new Map(); this.timer = 0;
     return this;
@@ -247,7 +267,7 @@ export default {
   // Alov Qüllələri: real bünövrə yuxarı qalxdıqca yığılıb alov formasını alır
   flames(scene, list) {
     this.night = uniform(0); const m0 = (this.flameMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x4f7488, metalness: 0.85, roughness: 0.1, side: THREE.DoubleSide })), P = positionWorld;
-    const floors = step(0.12, fract(P.y.div(3.6))).mul(step(0.05, fract(P.x.add(P.z).div(2.6)))); m0.colorNode = mix(vec3(0.03, 0.045, 0.055), vec3(0.2, 0.33, 0.42), floors);
+    const floors = step(0.12, fract(P.y.div(3.6))).mul(step(0.05, fract(P.x.add(P.z).div(2.6)))); m0.colorNode = mix(vec3(0.05, 0.055, 0.06), vec3(0.3, 0.35, 0.38), floors);
     const y01 = uv().y, nz = mx_fractal_noise_float(vec3(P.x.mul(0.035), P.y.mul(0.028).sub(this.time.mul(0.55)), P.z.mul(0.035)), 4), heat = smoothstep(-0.15, 0.75, nz.add(float(1).sub(y01).mul(0.75)).sub(0.22)); // gecə fasadda LED alov
     m0.emissiveNode = mix(vec3(0.85, 0.03, 0.005), vec3(1, 0.42, 0.05), heat).mul(heat).mul(floors.mul(0.85).add(0.15)).mul(this.night).mul(1.05);
     for (const { ring, h, g: g0 } of list) {
@@ -277,12 +297,12 @@ export default {
     spots.length = Math.min(spots.length, max);
     // Tac: kürə boyu düzülmüş yarpaq topaları; normallar kənara baxır, işıq yumşaq düşür
     const pos = [], nor = [], uvs = [], idx = [], X = new THREE.Vector3(), Yv = new THREE.Vector3(), Z = new THREE.Vector3();
-    for (let i = 0; i < 84; i++) { const a = i * 2.39996, y = 1 - (2 * (i + 0.5)) / 84, r = Math.sqrt(1 - y * y), q = 1.05 + rnd() * 0.75, c = [Math.cos(a) * r * q, 3.9 + y * q * 1.12, Math.sin(a) * r * q], sz = 0.62 + rnd() * 0.3; Z.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(); X.set(0, 1, 0.1).cross(Z).normalize().multiplyScalar(sz); Yv.crossVectors(Z, X); const o = pos.length / 3;
+    for (let i = 0; i < 132; i++) { const c = crownPoint(i, 132, rnd), sz = 0.55 + rnd() * 0.4; Z.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(); X.set(0, 1, 0.1).cross(Z).normalize().multiplyScalar(sz); Yv.crossVectors(Z, X); const o = pos.length / 3;
       for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [c[0] + X.x * u + Yv.x * v, c[1] + X.y * u + Yv.y * v, c[2] + X.z * u + Yv.z * v], l = Math.hypot(p[0], p[1] - 3.5, p[2]); pos.push(...p); nor.push(p[0] / l, (p[1] - 3.5) / l, p[2] / l); uvs.push(u / 2 + 0.5, v / 2 + 0.5); } idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
     const crown = new THREE.BufferGeometry(); crown.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); crown.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); crown.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); crown.setIndex(idx);
     const br = [new THREE.CylinderGeometry(0.11, 0.2, 2.9, 12, 4).translate(0, 1.45, 0)]; for (let i = 0; i < 5; i++) br.push(new THREE.CylinderGeometry(0.03, 0.075, 1.7, 7).translate(0, 0.85, 0).rotateZ(0.65).rotateY(i * 1.26).translate(0, 2.3 + i * 0.12, 0));
     const c = new THREE.Color(), list = spots.map(([x, z, s]) => ({ x, y: this.height(x, z) - 0.15, z, s, a: rnd() * 6.3, c: c.setHSL(0.2 + rnd() * 0.09, 0.3 + rnd() * 0.2, 0.62 + rnd() * 0.2).getHex() }));
-    this.trees = list; this.leafMat = new THREE.MeshStandardMaterial({ map: leaves(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 }); this.scatter(scene, list, crown, this.leafMat, true, true, 2200); this.scatter(scene, list, mergeGeometries(br), new THREE.MeshStandardMaterial({ color: 0x5d4733, roughness: 0.95 }), true, false);
+    this.trees = list; this.leafMat = new THREE.MeshStandardNodeMaterial({ map: leaves(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8 }); this.leafMat.normalNode = normalViewGeometry.normalize(); this.scatter(scene, list, crown, this.leafMat, true, true, 2200); this.scatter(scene, list, mergeGeometries(br), new THREE.MeshStandardMaterial({ map: Object.assign(material('bark').map.clone(), { repeat: new THREE.Vector2(1, 2.5) }), roughness: 0.95 }), true, false);
   },
 
   lamps(scene, list) {
@@ -318,10 +338,11 @@ export default {
     for (const l of cells.values()) { const im = new THREE.InstancedMesh(geo, mat, l.length); l.forEach((o, i) => { im.setMatrixAt(i, m.compose(p.set(o.x, o.y, o.z), q.setFromAxisAngle(UP, o.a), s.setScalar(o.s))); if (tint && o.c !== undefined) im.setColorAt(i, c.setHex(o.c)); }); im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); this.props.push({ im, far, shadow }); }
   },
 
-  balconies(ring, y0, h, id) {
-    let area = 0; for (let k = 0; k < ring.length; k++) { const a = ring[k], b = ring[(k + 1) % ring.length]; area += a[0] * b[1] - b[0] * a[1]; }
-    for (let k = 0; k < ring.length; k++) { let a = ring[k], b = ring[(k + 1) % ring.length]; if (area > 0) [a, b] = [b, a]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 9) continue; const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;
-      for (let t = 4.5; t < l - 3; t += 7) for (let y = Math.ceil((y0 + 0.6) / 3.25) * 3.25, f = 0; y < h - 3; y += 3.25, f++) if ((id + f * 3 + Math.round(t)) % 3 === 0) this.bal.push({ x: a[0] + tx * t, y: y + 0.35, z: a[1] + tz * t, a: Math.atan2(-tz, tx), s: 1 }); }
+  shopLights() { // gecə vitrinlərin işığı səkiyə düşür
+    for (const f of this.facades) if (f.shop) for (let i = f.seed > 0.5 ? 1 : 0; i < f.g.n; i += 2) { const t = (i + 0.5) * f.g.bw; this.lampSpots.push([f.x + f.tx * t - f.tz * 2.8, f.ref + 2.9, f.z + f.tz * t + f.tx * 2.8, 0xffd2a0, 0.13]); }
+  },
+  balconies() { // köhnə binalarda bəzi pəncərə sütunlarının eyvanı var, giriş qapısının üstündə həmişə
+    for (const f of this.facades) { if (f.kind || f.hole || f.shop || f.g.floors < 2 || f.g.bw < 2.7) continue; for (let i = 0; i < f.g.n; i++) { const k = Math.sin(i * 12.9 + f.seed * 78.2) * 43758.5, h = k - Math.floor(k); if (h > 0.2 && i !== f.g.door) continue; const t = (i + 0.5) * f.g.bw; for (let j = 1; j < f.g.floors; j++) if (i === f.g.door ? j === 1 : (j + (h * 50 | 0)) % 2) this.bal.push({ x: f.x + f.tx * t, y: f.ref + j * f.g.fh + 0.08, z: f.z + f.tz * t, a: f.a, s: 1 }); } }
   },
 
   details(scene) { // eyvanlar, damdakı su çənləri və kondisionerlər
@@ -386,8 +407,8 @@ export default {
 
   // Fizika divarları yalnız maşınların ətrafında mövcuddur
   update(dt) {
-    const night = this.core.get('sky').night; this.time.value += dt; this.night.value = night; for (const m of this.glowMats) m.emissiveIntensity = night * (m === this.glowMats[2] ? 0.45 : 0.95);
-    this.lampMat.emissiveIntensity = night * 14; this.roadMat.roughness = 1 - night * 0.52; // gecə asfalt nəm kimi parlayır
+    const night = this.core.get('sky').night; this.time.value += dt; this.night.value = night; light.night.value = night;
+    this.lampMat.emissiveIntensity = night * 14; this.nightWet.value = night; // gecə asfalt nəm kimi parlayır
     if ((this.timer -= dt) > 0) return; this.timer = 0.25;
     const eye = this.core.get('sky').focus; for (const o of this.props) { const s = o.im.boundingSphere, d = Math.hypot(s.center.x - eye.x, s.center.z - eye.z) - s.radius; o.im.visible = d < o.far; o.im.castShadow = o.shadow && d < 200; }
     const { world, CANNON } = this.core.get('physics'), keep = new Set();
@@ -402,6 +423,9 @@ export default {
   },
 };
 
+// Tac düzgün kürə deyil: fərqli hündürlükdə yeddi topadan yığılır
+const LUMPS = [[0, 4.3, 0, 1.25], [1.05, 3.7, 0.35, 0.95], [-0.95, 3.9, 0.5, 1.0], [0.2, 3.55, -1.1, 0.9], [-0.45, 5.15, -0.3, 0.85], [0.6, 4.9, 0.55, 0.75], [-0.3, 3.3, 1.05, 0.7]];
+export function crownPoint(i, n, rnd) { const [x, y, z, R] = LUMPS[i % 7], a = i * 2.39996, v = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - v * v), q = R * (0.7 + rnd() * 0.45); return [x + Math.cos(a) * r * q, y + v * q * 0.85, z + Math.sin(a) * r * q]; }
 function near(s, x, z) {
   const dx = s.bx - s.ax, dz = s.bz - s.az, t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1)));
   const px = s.ax + dx * t, pz = s.az + dz * t; return { x: px, z: pz, d: Math.hypot(x - px, z - pz) };

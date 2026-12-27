@@ -6,8 +6,9 @@
 <title>Bakı: Açıq Dünya</title>
 <meta name="description" content="Brauzerdə açıq mənbəli Bakı oyunu: real küçələrdə gəz, istənilən maşına min.">
 <meta property="og:title" content="Bakı: Açıq Dünya">
-<meta name="theme-color" content="#17303a">
+<meta name="theme-color" content="#14110e">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c5 8 8 12 8 18a8 8 0 0 1-16 0c0-6 3-10 8-18z' fill='%23d8423a'/></svg>">
+<link rel="preload" href="assets/fonts/saira-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.webgpu.min.js","three/webgpu":"./vendor/three/three.webgpu.min.js","three/tsl":"./vendor/three/three.tsl.min.js","three/addons/":"./vendor/three/addons/","cannon-es":"./vendor/cannon-es.js"}}</script>
 <script type="module" src="src/main.js"></script>
@@ -17,7 +18,7 @@
 <div id="hud">
   <canvas id="map" width="340" height="340"></canvas>
   <div id="top"><span id="cash"></span><span id="clock"></span><span id="backend"></span><button id="quality"></button><button id="mute">Səs: var</button></div>
-  <div id="speed" hidden><b id="kmh">0</b> km/saat <i id="gear">1</i></div>
+  <div id="speed" hidden><i id="gear">1</i><b id="kmh">0</b><small>km/saat</small></div>
   <div id="drift" hidden><b id="dpts">0</b><span id="dinfo"></span></div>
   <div id="gain"></div>
   <div id="stars" hidden></div>
@@ -29,11 +30,9 @@
 <div id="toast" role="status"></div>
 <div id="menu">
   <h1>Bakı</h1>
-  <p>Real küçələr, istədiyin maşın, polis arxanda.</p>
-  <div class="go"><button id="play" disabled>Oyna</button><button id="make" disabled>Personajını yarat</button></div>
-  <div id="load"><div id="bar"></div></div>
-  <div id="status">Yüklənir</div>
-  <dl class="keys"><dt>WASD</dt><dd>hərəkət, sürmək</dd><dt>F</dt><dd>maşına min, düş</dd><dt>Shift</dt><dd>qaç</dd><dt>Boşluq</dt><dd>tullan, əl əyləci: dönəndə bas, drift başlayır</dd><dt>H</dt><dd>siqnal; gecə yığıncağında yarışı başladır</dd><dt>T</dt><dd>taksi növbəsi</dd><dt>C</dt><dd>personajını dəyiş</dd><dt>G</dt><dd>öz maşınını çağır</dd><dt>K, Y</dt><dd>kino kamera, yağış</dd><dt>V, M, N, R</dt><dd>kamera, xəritə, vaxt, yola qayıt</dd></dl>
+  <div class="go"><button id="play" disabled>Oyna</button><button id="make" disabled>Personaj</button><button id="help" aria-expanded="false" aria-controls="keys">Düymələr</button></div>
+  <dl class="keys" id="keys" hidden><dt>W A S D</dt><dd>get, sür</dd><dt>F</dt><dd>maşına min, düş</dd><dt>Shift</dt><dd>qaç</dd><dt>Boşluq</dt><dd>tullan; maşında əl əyləci, drift</dd><dt>H</dt><dd>siqnal; gecə yığıncağında yarışa çağırır</dd><dt>T</dt><dd>taksi növbəsi</dd><dt>G</dt><dd>öz maşınını çağır</dd><dt>C</dt><dd>görkəmini dəyiş</dd><dt>V M N R</dt><dd>kamera, xəritə, vaxt, yola qayıt</dd><dt>K Y</dt><dd>kino kamera, yağış</dd></dl>
+  <div id="foot"><div id="load"><div id="bar"></div></div><span id="status">Yüklənir</span></div>
 </div>
 <div id="creator" hidden></div>
 <div id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · <a href="CREDITS.md" target="_blank">Müəlliflər</a></div>

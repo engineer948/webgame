@@ -19,13 +19,17 @@ export default {
     for (let k = 0; k < PLANS.length; k++) { const [fov, f] = PLANS[c.i], e = f ? f(c.len - c.t) : c.at.clone(); e.y = Math.max(e.y, city.height(e.x, e.z) + 0.35); if (city.ray(look, e) < 1 || (!f && e.distanceTo(look) > 60)) { if (k < PLANS.length - 1) next(); else { e.copy(at(-5, 0, 2)); c.cut = true; } if (k < PLANS.length - 1) continue; } if (c.cut || !f) camera.position.copy(e); else camera.position.lerp(e, Math.min(1, dt * 14)); c.cut = false; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } break; }
     camera.lookAt(look);
   },
+  title(dt) { // menyu arxası: axşam küçəsində qırmızı maşının ətrafında ağır-ağır dolanır
+    const { camera } = this.core.get('render'), city = this.core.get('city'), v = this.core.get('vehicles').list[0], c = v.group.position; this.tt = (this.tt ?? 0) + dt; const a = v.heading - 0.8 + Math.sin(this.tt * 0.09) * 0.3, S = Math.sin(a), C = Math.cos(a), side = innerWidth > 760 ? 1.5 : 0, e = new THREE.Vector3(c.x + S * 7.2, 0, c.z + C * 7.2);
+    e.y = Math.max(city.height(e.x, e.z) + 0.75, c.y + 0.35); camera.position.copy(e); if (camera.fov !== 38) { camera.fov = 38; camera.updateProjectionMatrix(); } camera.lookAt(c.x - C * side, c.y + 0.75, c.z + S * side);
+  },
   pose(dt) { // personaj ekranı: oyunçunun qabağından, bütün boy və ya üz
     const { camera } = this.core.get('render'), p = this.core.get('player'), s = this.portrait, tall = p.man.body.height, a = p.heading + s.yaw, k = Math.min(1, dt * 6), far = s.face ? 1.05 : 3.9, y = s.face ? tall - 0.13 : tall * 0.52; this.core.get('input').takeLook(); s.d = (s.d ?? far) + (far - (s.d ?? far)) * k; s.y = (s.y ?? y) + (y - (s.y ?? y)) * k;
     const side = innerWidth > 760 ? (-115 / innerHeight) * s.d : 0, c = Math.cos(a), q = Math.sin(a); this.t.set(p.pos.x - c * side, p.pos.y + s.y, p.pos.z + q * side); camera.position.set(this.t.x + q * s.d, this.t.y + s.d * 0.04, this.t.z + c * s.d); camera.lookAt(this.t); if (camera.fov !== 32) { camera.fov = 32; camera.updateProjectionMatrix(); }
   },
   // Oyunçudan sonra işləsin deyə main.js-dən çağırılır
   late(dt) {
-    this.film(); if (this.portrait) return this.pose(dt); if (this.core.get('input').pressed('cine')) { this.cine = this.cine ? null : { t: 0, i: -1 }; document.body.classList.toggle('cine', !!this.cine); this.core.emit('toast', this.cine ? 'Kino kamera. K: geri' : 'Adi kamera'); if (!this.cine) this.theta = null; } if (this.cine) return this.shoot(dt);
+    this.film(); if (this.portrait) return this.pose(dt); if (!document.body.classList.contains('playing')) return this.title(dt); if (this.core.get('input').pressed('cine')) { this.cine = this.cine ? null : { t: 0, i: -1 }; document.body.classList.toggle('cine', !!this.cine); this.core.emit('toast', this.cine ? 'Kino kamera. K: geri' : 'Adi kamera'); if (!this.cine) this.theta = null; } if (this.cine) return this.shoot(dt);
     const { camera } = this.core.get('render'), p = this.core.get('player'), look = this.core.get('input').takeLook(), car = p.vehicle;
     if (look.x || look.y) { this.idle = 0; this.yaw -= look.x * 0.0028; this.pitch = Math.max(-0.12, Math.min(1.3, this.pitch + look.y * 0.0024)); } else this.idle += dt;
     this.zoom = Math.max(0.55, Math.min(2.6, this.zoom + look.zoom * 0.12));

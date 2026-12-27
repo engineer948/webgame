@@ -41,7 +41,7 @@ export default {
         const d = p.getTextureNode('depth'); c = vec4(c.rgb.add(Fn(() => { const uv0 = screenUV, dir = U.sun.sub(uv0), j = fract(sin(dot(uv0, vec2(12.9898, 78.233))).mul(43758.5453)), sum = float(0).toVar(); If(U.shaft.greaterThan(0.002), () => { Loop(hi ? 20 : 12, ({ i }) => { const q = uv0.add(dir.mul(float(i).add(j).div(hi ? 20 : 12))); sum.addAssign(step(0.99999, d.sample(q).r).mul(step(0, q.x)).mul(step(q.x, 1))); }); }); return U.shaftC.mul(sum.div(hi ? 20 : 12)).mul(U.shaft).mul(smoothstep(1.1, 0, dir.length())); })()), 1); }
       if (cine) c = dof(c, p.getViewZNode(), U.focus, U.range, 2.2);
       const src = hi ? convertToTexture(c) : c, b = bloom(src, 0.3, 0.6, 1); b.strength = this.glow; let o = src.add(b);
-      if (hi) { const a = anamorphic(src, 2.2, 5, 20); a.resolutionScale = 0.25; o = o.add(a.mul(vec3(0.45, 0.7, 1.15)).mul(U.night.mul(0.05).add(0.02))); } // fənər və faralarda üfüqi kino zolağı
+      if (hi) { const a = anamorphic(src, 3.5, 2.5, 40); a.resolutionScale = 0.25; o = o.add(a.mul(vec3(0.45, 0.7, 1.15)).mul(U.night.mul(0.05))); } // fənər və faralarda üfüqi kino zolağı
       o = renderOutput(o); post.outputNode = level === 0 ? this.grade(o, U) : this.lens(smaa(this.grade(o, U)), U); post.needsUpdate = true; last?.dispose(); last = p;
     };
     const spot = new THREE.Vector3(), api = { frame(sky, speed, dist) { // hər kadr: günəşin ekrandakı yeri, sürət, fokus
