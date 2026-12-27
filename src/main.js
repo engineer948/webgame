@@ -8,6 +8,6 @@ const NAMES = { city: 'Bakı qurulur', vehicles: 'Maşınlar gətirilir', player
 try {
   await core.init((p, id) => { $('bar').style.width = p * 100 + '%'; if (NAMES[id]) $('status').textContent = NAMES[id]; });
   $('status').textContent = 'Hazırdır'; $('play').disabled = false; core.start();
-  $('play').onclick = () => { $('menu').hidden = true; document.body.classList.add('playing'); core.get('input').setActive(true); core.emit('start'); core.emit('toast', core.get('render').mobile ? 'Qırmızı maşına min' : 'Qırmızı maşına yaxınlaş və F bas'); };
+  $('play').onclick = () => { $('menu').hidden = true; document.body.classList.add('playing'); core.get('input').setActive(true); core.emit('start'); core.emit('toast', 'Qırmızı maşına yaxınlaş və F bas'); };
 } catch (e) { console.error(e); $('status').textContent = 'Oyun açılmadı: ' + e.message; }
 window.core = core; // konsoldan və testlərdən baxmaq üçün

@@ -9,20 +9,17 @@
 <meta name="theme-color" content="#17303a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c5 8 8 12 8 18a8 8 0 0 1-16 0c0-6 3-10 8-18z' fill='%23d8423a'/></svg>">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/","cannon-es":"./vendor/cannon-es.js"}}</script>
-<script src="vendor/nipplejs.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.webgpu.min.js","three/webgpu":"./vendor/three/three.webgpu.min.js","three/tsl":"./vendor/three/three.tsl.min.js","three/addons/":"./vendor/three/addons/","cannon-es":"./vendor/cannon-es.js"}}</script>
 <script type="module" src="src/main.js"></script>
 </head>
 <body>
 <div id="game"></div>
 <div id="hud">
   <canvas id="map" width="340" height="340"></canvas>
-  <div id="top"><span id="clock"></span><button id="mute">Səs: var</button></div>
+  <div id="top"><span id="clock"></span><span id="backend"></span><button id="quality"></button><button id="mute">Səs: var</button></div>
   <div id="speed" hidden><b id="kmh">0</b> km/saat <i id="gear">1</i></div>
   <div id="drift" hidden><b id="dpts">0</b><span id="dinfo"></span></div>
   <div id="hint" hidden></div>
-  <div id="stick"></div>
-  <div id="buttons"><button data-act="use">Maşın</button><button data-act="jump">Tullan / Drift</button><button data-act="horn">Siqnal</button><button data-act="view">Kamera</button><button data-act="reset">Yola qayıt</button></div>
 </div>
 <div id="toast" role="status"></div>
 <div id="menu">

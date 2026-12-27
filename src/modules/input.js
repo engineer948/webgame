@@ -1,4 +1,4 @@
-// Klaviatura, siçan və toxunma eyni formaya salınır; digər modullar cihazı bilmir.
+// Klaviatura və siçan hərəkət adlarına çevrilir; digər modullar düymələri bilmir.
 const KEYS = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump',
@@ -8,8 +8,8 @@ export default {
   id: 'input',
   requires: ['render'],
   init(core) {
-    const { renderer, mobile } = core.get('render');
-    const el = renderer.domElement, held = new Set(), just = new Set(), stick = { x: 0, y: 0 };
+    const { renderer } = core.get('render');
+    const el = renderer.domElement, held = new Set(), just = new Set();
     const look = { x: 0, y: 0 };
     let zoom = 0, active = false;
     const press = (a) => { if (!active) return; if (!held.has(a)) just.add(a); held.add(a); };
@@ -39,25 +39,14 @@ export default {
     el.addEventListener('wheel', (e) => { e.preventDefault(); zoom += Math.sign(e.deltaY); }, { passive: false });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    if (mobile) {
-      document.body.classList.add('touch');
-      const joy = nipplejs.create({ zone: document.getElementById('stick'), mode: 'static',
-        position: { left: '50%', top: '50%' }, color: '#ffffff', size: 116 });
-      joy.on('move', (_, d) => { stick.x = d.vector.x; stick.y = d.vector.y; });
-      joy.on('end', () => { stick.x = stick.y = 0; });
-      document.querySelectorAll('#buttons [data-act]').forEach((b) => {
-        b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(b.dataset.act); });
-        for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => release(b.dataset.act));
-      });
-    }
     this.just = just;
     return {
       setActive(v) { active = v; held.clear(); just.clear(); },
       move() {
-        const x = held.has('right') - held.has('left') + stick.x, y = held.has('up') - held.has('down') + stick.y;
+        const x = held.has('right') - held.has('left'), y = held.has('up') - held.has('down');
         return { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) };
       },
-      down: (a) => held.has(a) || (a === 'sprint' && Math.hypot(stick.x, stick.y) > 0.92),
+      down: (a) => held.has(a),
       pressed: (a) => just.has(a),
       takeLook() { const l = { x: look.x, y: look.y, zoom }; look.x = look.y = zoom = 0; return l; },
       endFrame: () => just.clear(),

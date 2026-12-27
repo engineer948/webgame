@@ -1,16 +1,12 @@
 // Piyadalar: səkilərlə gəzir, üstünə sürətlə maşın gələndə qaçırlar.
-import * as THREE from 'three';
-import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { Boxman } from './player.js';
+import { Human } from '../lib/human.js';
 const LINES = ['Ay bala, yavaş!', 'Kor olmusan?', 'Bu nə sürməkdi?!', 'Nömrəni yazdım!', 'Vay dədəm vay!', 'Səkidi bura, səki!'];
 export default {
   id: 'people', optional: true,
   requires: ['player', 'city', 'render', 'vehicles'],
-  init(core) { this.core = core; this.list = []; this.max = core.get('render').mobile ? 7 : 16; this.scan = 0; this.quiet = 0; return this; },
+  init(core) { this.core = core; this.list = []; this.max = 20; this.scan = 0; this.quiet = 0; return this; },
   add(path) {
-    const src = this.core.get('player').gltf, root = clone(src.scene), c = new THREE.Color().setHSL(Math.random(), 0.45, 0.7);
-    root.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.copy(c); } });
-    const n = new Boxman(this.core.get('render').scene, src.animations, root); Object.assign(n, { path: path.pts, i: 1, dir: 1, speed: 1.5 + Math.random() * 0.8, scare: 0, x: path.pts[0][0], z: path.pts[0][1], vx: 0, vz: 0 });
+    const p = this.core.get('player'), n = new Human(this.core.get('render').scene, p.gltf, p.clips, 1 + Math.floor(Math.random() * 11)); Object.assign(n, { path: path.pts, i: 1, dir: 1, speed: 1.5 + Math.random() * 0.8, scare: 0, x: path.pts[0][0], z: path.pts[0][1], vx: 0, vz: 0 });
     n.play('run'); this.list.push(n);
   },
   update(dt) {
@@ -18,7 +14,7 @@ export default {
     this.quiet -= dt;
     if ((this.scan -= dt) <= 0) {
       this.scan = 1.5; const d = (n) => Math.hypot(n.x - p.pos.x, n.z - p.pos.z);
-      this.list = this.list.filter((n) => d(n) < 130 || (n.root.removeFromParent(), n.mixer.stopAllAction(), n.root.traverse((o) => o.isMesh && (o.material.dispose(), o.skeleton?.dispose())), false));
+      this.list = this.list.filter((n) => d(n) < 130 || (n.dispose(), false));
       const near = city.paths.filter(({ pts: [[x, z]] }) => { const q = Math.hypot(x - p.pos.x, z - p.pos.z); return q > 18 && q < 100; });
       for (let i = this.list.length; i < this.max && near.length; i++) this.add(near[Math.floor(Math.random() * near.length)]);
     }

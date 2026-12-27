@@ -1,43 +1,45 @@
+// Səma, günəş, buludlar, ulduzlar. Eyni səmadan ətraf işığı və maşınların üstündəki əkslər alınır.
 import * as THREE from 'three';
-const DAY_SECONDS = 480; // tam sutka 8 dəqiqə çəkir
-const KEYS = [ // saat, səma, işıq rəngi, günəş gücü, mühit gücü
-  [0, 0x0b1230, 0x8fa8ff, 0.35, 0.55], [5.5, 0x1c2547, 0x9fb0ff, 0.35, 0.6], [7, 0xf0b48a, 0xffc48a, 1.6, 1.1],
-  [9.5, 0xa9cfe8, 0xfff1da, 2.9, 1.5], [16, 0xa5cbe6, 0xffeccd, 2.9, 1.5], [18.6, 0xf29a6b, 0xff9d5c, 1.9, 1.1],
-  [20.3, 0x2a2b55, 0x9aa6ff, 0.45, 0.65], [24, 0x0b1230, 0x8fa8ff, 0.35, 0.55],
+import { uniform, positionWorld, positionLocal, cameraPosition, normalize, mix, smoothstep, vec3, float, pow, max, dot, mx_fractal_noise_float, mx_noise_float, Fn } from 'three/tsl';
+import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
+const DAY_SECONDS = 600;
+const KEYS = [ // saat, zenit, üfüq, işıq rəngi, günəş, mühit, ekspozisiya
+  [0, 0x02040c, 0x0a1026, 0x90a8ff, 0.35, 0.55, 1.15], [5.4, 0x0a1130, 0x2c2a4a, 0x90a8ff, 0.35, 0.6, 1.15], [6.8, 0x35588f, 0xffa56b, 0xffa968, 2.6, 0.8, 1], [9, 0x2a68b8, 0xb9d3e6, 0xfff0d6, 5, 0.9, 0.82],
+  [16, 0x2a66b4, 0xc0d4e2, 0xffebc8, 5, 1.05, 0.85], [18.2, 0x34588f, 0xf2a878, 0xffa35c, 4, 1.15, 1.05], [19.4, 0x1b2350, 0xc8593f, 0xff7a4a, 0.9, 0.95, 1.12], [20.4, 0x050817, 0x171b3a, 0x90a8ff, 0.35, 0.55, 1.15], [24, 0x02040c, 0x0a1026, 0x90a8ff, 0.35, 0.55, 1.15],
 ];
 export default {
   id: 'sky',
   requires: ['render', 'input'],
   init(core) {
-    const { scene } = core.get('render');
-    this.core = core; this.scene = scene;
-    this.sun = new THREE.DirectionalLight(0xffffff, 3);
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(this.sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 420 });
-    this.sun.shadow.normalBias = 0.12; this.sun.shadow.bias = -0.0004;
-    this.hemi = new THREE.HemisphereLight(0xffffff, 0x8a8172, 1.4);
-    scene.add(this.sun, this.sun.target, this.hemi);
-    scene.background = new THREE.Color(); scene.fog = new THREE.Fog(0xffffff, 260, 1900);
-    this.a = new THREE.Color(); this.b = new THREE.Color();
-    this.api = { hour: 17.2, night: 0, focus: new THREE.Vector3() };
-    this.update(0);
-    return this.api;
+    const { scene, camera, renderer } = core.get('render'); this.core = core; this.scene = scene; this.renderer = renderer;
+    this.u = { zen: uniform(new THREE.Color()), hor: uniform(new THREE.Color()), sunC: uniform(new THREE.Color()), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), t: uniform(0) };
+    const dome = (local) => { const u = this.u, m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
+      m.colorNode = Fn(() => {
+        const d = local ? normalize(positionLocal) : normalize(positionWorld.sub(cameraPosition)), up = max(d.y, 0), s = max(dot(d, u.sun), 0);
+        const c = mix(u.hor, u.zen, pow(up, 0.45)).toVar(); c.addAssign(u.sunC.mul(pow(s, 7).mul(0.28).add(pow(s, 90).mul(0.7))).mul(float(1).sub(u.night)));
+        c.addAssign(u.sunC.mul(smoothstep(0.99965, 0.9998, s)).mul(mix(float(local ? 12 : 26), 5, u.night)));
+        const q = d.xz.div(up.add(0.12)), n = mx_fractal_noise_float(vec3(q.mul(1.1).add(u.t.mul(0.006)), u.t.mul(0.004)), 5), cl = smoothstep(0.05, 0.55, n).mul(smoothstep(0.02, 0.22, up));
+        c.assign(mix(c, mix(u.hor.mul(0.75).add(u.sunC.mul(0.35)), u.hor.mul(0.5), smoothstep(0.2, 0.8, n)), cl.mul(0.72)));
+        if (!local) c.addAssign(smoothstep(0.72, 0.86, mx_noise_float(d.mul(190))).mul(u.night).mul(float(1).sub(cl)).mul(smoothstep(0, 0.2, d.y)).mul(1.6));
+        return mix(mix(u.hor, vec3(0.32, 0.29, 0.25).mul(u.hor), 0.8), c, smoothstep(-0.06, 0.0, d.y)); // üfüqdən aşağı: yerdən qayıdan işıq
+      })(); return m; };
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(4600, 48, 24), dome(false)); this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
+    this.envScene = new THREE.Scene(); this.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), dome(true))); this.pmrem = new THREE.PMREMGenerator(renderer); this.envHour = -9;
+    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); Object.assign(this.sun.shadow.camera, { near: 1, far: 900 }); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.06; this.sun.shadow.radius = 2.5;
+    const csm = new CSMShadowNode(this.sun, { cascades: 3, maxFar: 420, mode: 'practical', lightMargin: 260 }); csm.fade = true; this.sun.shadow.shadowNode = csm; this.csm = csm;
+    addEventListener('resize', () => csm.mainFrustum && csm.updateFrustums());
+    const range = (l) => { csm.maxFar = [130, 240, 420][l]; if (csm.mainFrustum) csm.updateFrustums(); }; range(core.get('render').level); core.on('quality', range);
+    scene.add(this.sun, this.sun.target); scene.fog = new THREE.Fog(0xffffff, 380, 4300);
+    this.a = new THREE.Color(); this.b = new THREE.Color(); this.api = { hour: 17.7, night: 0, focus: new THREE.Vector3(), camera }; this.update(0); return this.api;
   },
   update(dt) {
-    const s = this.api;
-    if (this.core.get('input').pressed('time')) s.hour += 3;
-    s.hour = (s.hour + (dt * 24) / DAY_SECONDS) % 24;
-    let i = 0; while (KEYS[i + 1][0] <= s.hour) i++;
-    const p = KEYS[i], q = KEYS[i + 1], t = (s.hour - p[0]) / (q[0] - p[0]), mix = (n) => p[n] + (q[n] - p[n]) * t;
-    this.scene.background.copy(this.a.setHex(p[1]).lerp(this.b.setHex(q[1]), t));
-    this.scene.fog.color.copy(this.a);
-    this.sun.color.copy(this.a.setHex(p[2]).lerp(this.b.setHex(q[2]), t));
-    this.sun.intensity = mix(3); this.hemi.intensity = mix(4);
-    s.night = s.hour < 12 ? 1 - THREE.MathUtils.smoothstep(s.hour, 5.5, 7.5) : THREE.MathUtils.smoothstep(s.hour, 18.2, 20);
-    // Gecə günəşin yerini ay tutur, ona görə işıq həmişə üfüqdən yuxarıdır
-    const day = s.hour > 6 && s.hour < 19.5, a = day ? ((s.hour - 6) / 13.5) * Math.PI : 1.1;
-    this.sun.position.set(Math.cos(a) * 160, Math.max(28, Math.sin(a) * 190), 90).add(s.focus);
-    this.sun.target.position.copy(s.focus);
+    const s = this.api, u = this.u; if (this.core.get('input').pressed('time')) s.hour += 3;
+    s.hour = (s.hour + (dt * 24) / DAY_SECONDS) % 24; u.t.value += dt;
+    let i = 0; while (KEYS[i + 1][0] <= s.hour) i++; const p = KEYS[i], q = KEYS[i + 1], t = (s.hour - p[0]) / (q[0] - p[0]), n = (k) => p[k] + (q[k] - p[k]) * t, c = (k, o) => o.copy(this.a.setHex(p[k]).lerp(this.b.setHex(q[k]), t));
+    c(1, u.zen.value); c(2, u.hor.value); c(3, u.sunC.value); this.scene.fog.color.copy(u.hor.value).multiplyScalar(0.92); this.sun.color.copy(u.sunC.value); this.sun.intensity = n(4); this.scene.environmentIntensity = n(5); this.renderer.toneMappingExposure = n(6);
+    s.night = u.night.value = s.hour < 12 ? 1 - THREE.MathUtils.smoothstep(s.hour, 5.4, 7) : THREE.MathUtils.smoothstep(s.hour, 18.4, 20); this.core.get('render').glow.value = 0.16 + s.night * 0.42;
+    const day = s.hour > 5.9 && s.hour < 19.6, a = day ? ((s.hour - 5.9) / 13.7) * Math.PI : 1.05; u.sun.value.set(Math.cos(a), Math.max(0.07, Math.sin(a) * 0.95), 0.48).normalize();
+    this.sun.position.copy(s.focus).addScaledVector(u.sun.value, 300); this.sun.target.position.copy(s.focus); this.dome.position.copy(s.camera.position);
+    if (Math.abs(s.hour - this.envHour) > 0.25) { this.envHour = s.hour; const rt = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, this.env ? { renderTarget: this.env } : {}); this.env = rt; this.scene.environment = rt.texture; }
   },
 };

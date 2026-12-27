@@ -85,7 +85,7 @@ export class Core {
     let last = performance.now();
     const frame = (now) => {
       if (!this.running) return;
-      this.tick(Math.min((now - last) / 1000, 0.1));
+      this.tick(Math.max(0, Math.min((now - last) / 1000, 0.1)));
       last = now;
       requestAnimationFrame(frame);
     };

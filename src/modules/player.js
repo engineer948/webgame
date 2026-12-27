@@ -3,20 +3,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Spring } from '../core/spring.js';
-import { MAN_SCALE as SCALE } from '../lib/carModel.js';
+import { Human, retarget } from '../lib/human.js';
 const START = { x: 900, z: -330 };
-
-export class Boxman { // piyadalar modulu da istifadə edir
-  constructor(scene, clips, root) {
-    this.root = root; this.mixer = new THREE.AnimationMixer(root); this.clips = clips; this.name = '';
-    root.scale.setScalar(SCALE); root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); scene.add(root);
-  }
-  play(name, fade = 0.15) {
-    if (this.name === name) return; this.name = name;
-    const next = this.mixer.clipAction(THREE.AnimationClip.findByName(this.clips, name));
-    next.reset().fadeIn(fade).play(); this.action?.fadeOut(fade); this.action = next;
-  }
-}
 
 export default {
   id: 'player',
@@ -24,7 +12,7 @@ export default {
   async init(core) {
     this.core = core; const { scene } = core.get('render');
     const gltf = await new GLTFLoader().loadAsync('assets/models/boxman.glb'); this.gltf = gltf;
-    this.man = new Boxman(scene, gltf.animations, gltf.scene);
+    this.clips = retarget(gltf.animations); this.man = new Human(scene, gltf, this.clips, 0);
     const r = core.get('city').nearestRoad(START.x, START.z, (e) => e.main);
     this.pos = new THREE.Vector3(r.x + 6, 0, r.z); this.pos.y = core.get('city').height(this.pos.x, this.pos.z); core.get('city').pushOut(this.pos, 0.5);
     this.vy = 0; this.heading = r.heading; this.vehicle = null; this.vx = new Spring(60, 50, 0.8); this.vz = new Spring(60, 50, 0.8);

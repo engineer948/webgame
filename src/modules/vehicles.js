@@ -79,7 +79,7 @@ export default {
         else if (c.throttle > 0.05) { if (v.speed < -1) brake = 34; else force = ACCEL[v.gear] * v.spec.power * MASS * Math.min(1, Math.max(0, power + 0.35)) * c.throttle; }
       }
       if (mine && Math.abs(c.throttle) < 0.05 && v.speed < 1 && !v.drift) brake = 34; // yoxuşda geri yuvarlanmasın
-      v.braking = brake > 5 && mine;
+      v.braking = mine && (c.throttle < -0.05 || c.brake) && v.speed > 0.5;
       v.steer.target = (-c.steer * 0.62) / (1 + Math.abs(v.speed) * 0.075); v.steer.simulate(dt);
       v.spots.forEach((w, i) => {
         if (w.front) v.ray.setSteeringValue(v.steer.position, i);
@@ -96,7 +96,7 @@ export default {
   update() {
     setLights(this.core.get('sky').night);
     for (const v of this.list) {
-      v.group.position.copy(v.body.position); v.group.quaternion.copy(v.body.quaternion);
+      v.setBrake(!!v.braking); v.group.position.copy(v.body.position); v.group.quaternion.copy(v.body.quaternion);
       v.wheels.forEach((w, i) => {
         const info = v.ray.wheelInfos[i], s = v.spots[i]; w.position.y = s.y + REST - 0.075 - Math.max(REST - 0.25, Math.min(REST + 0.08, info.suspensionLength));
         w.rotation.set(s.front ? v.speedRoll ?? v.spin : v.spin, s.front ? (v.counter ?? 0) + info.steering : 0, 0, 'YXZ');

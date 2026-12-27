@@ -10,4 +10,3 @@ Bu layihənin öz kodu GPL-3.0 ilə yayılır (`LICENSE`). Üçüncü tərəf hi
 | `vendor/engine-sound-worklet.js` | [engine-sound-generator](https://github.com/Antonio-R1/engine-sound-generator), © 2021-2022 Antonio-R1 | MIT |
 | `vendor/three/` | [three.js](https://github.com/mrdoob/three.js) | MIT |
 | `vendor/cannon-es.js` | [cannon-es](https://github.com/pmndrs/cannon-es) | MIT |
-| `vendor/nipplejs.js` | [nipplejs](https://github.com/yoannmoinet/nipplejs) | MIT |

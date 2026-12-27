@@ -5,7 +5,7 @@ export default {
   id: 'traffic', optional: true,
   requires: ['city', 'vehicles', 'physics', 'player', 'render', 'sky'],
   init(core) {
-    this.core = core; this.cars = []; this.max = core.get('render').mobile ? 14 : 28; this.near = []; this.scan = 0; this.fixed(0); return this;
+    this.core = core; this.cars = []; this.max = 30; this.near = []; this.scan = 0; this.fixed(0); return this;
   },
   place(c, dt) { // zolaqdakı nöqtə: yolun oxundan sağa
     const p = c.edge.pts; let s = c.s, i = 1, l = 0;
