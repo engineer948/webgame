@@ -1,24 +1,30 @@
 // Piyadalar: səkilərlə gəzir, üstünə sürətlə maşın gələndə qaçırlar.
 import { Human } from '../lib/human.js';
+import { gfx, on } from '../lib/gfx.js';
 const LINES = ['Ay bala, yavaş!', 'Kor olmusan?', 'Bu nə sürməkdi?!', 'Nömrəni yazdım!', 'Vay dədəm vay!', 'Səkidi bura, səki!'];
 export default {
   id: 'people', optional: true,
   requires: ['player', 'city', 'render', 'vehicles'],
-  init(core) { this.core = core; this.list = []; this.max = 20; this.scan = 0; this.quiet = 0; return this; },
+  init(core) { this.core = core; this.list = []; this.pool = []; this.near = []; this.filled = false; this.wait = 0; this.frame = 0; on(['people'], () => { this.max = [6, 12, 20][gfx.people]; this.scan = 0; }, true); this.scan = 0; this.quiet = 0; return this; },
   add(path) {
     const used = Array(12).fill(0); for (const n of this.list) used[n.who]++; let who = 1 + Math.floor(Math.random() * 11); for (let i = 1; i < 12; i++) if (used[i] < used[who]) who = i; // eyni adam yan-yana təkrarlanmasın
-    const n = new Human(this.core.get('render').scene, who); n.who = who; Object.assign(n, { path: path.pts, i: 1, dir: 1, speed: 1.15 + Math.random() * 0.6, scare: 0, x: path.pts[0][0], z: path.pts[0][1], vx: 0, vz: 0 });
+    const at = this.pool.findIndex((o) => o.who === who), n = at < 0 ? new Human(this.core.get('render').scene, who) : this.pool.splice(at, 1)[0]; if (at >= 0) this.core.get('render').scene.add(n.root); n.who = who; n.lag = 0; Object.assign(n, { path: path.pts, i: 1, dir: 1, speed: 1.15 + Math.random() * 0.6, scare: 0, x: path.pts[0][0], z: path.pts[0][1], vx: 0, vz: 0 });
     n.play('walk'); this.list.push(n);
   },
+  drop(n) { if (this.pool.length < 12) { n.root.removeFromParent(); this.pool.push(n); } else n.dispose(); }, // gedən adam sonra təkrar işlənir
   update(dt) {
     const p = this.core.get('player'), city = this.core.get('city'), car = p.vehicle;
     this.quiet -= dt;
     if ((this.scan -= dt) <= 0) {
       this.scan = 1.5; const d = (n) => Math.hypot(n.x - p.pos.x, n.z - p.pos.z);
-      this.list = this.list.filter((n) => d(n) < 130 || (n.dispose(), false));
-      const near = city.paths.filter(({ pts: [[x, z]] }) => { const q = Math.hypot(x - p.pos.x, z - p.pos.z); return q > 18 && q < 100; });
-      for (let i = this.list.length; i < this.max && near.length; i++) this.add(near[Math.floor(Math.random() * near.length)]);
+      for (const n of [...this.list].sort((a, b) => d(a) - d(b)).filter((n, i) => i >= this.max || d(n) >= 130)) { this.list.splice(this.list.indexOf(n), 1); this.drop(n); }
+      this.near = city.paths.filter(({ pts: [[x, z]] }) => { const q = Math.hypot(x - p.pos.x, z - p.pos.z); return q > 18 && q < 100; });
     }
+    if ((this.wait -= dt) <= 0 && this.list.length < this.max && this.near.length) {
+      this.wait = 0.1; const any = () => this.near[Math.floor(Math.random() * this.near.length)];
+      if (this.filled) this.add(any()); else { this.filled = true; for (let i = this.list.length; i < this.max; i++) this.add(any()); }
+    }
+    this.frame++; let k = 0;
     for (const n of this.list) {
       if (car && Math.abs(car.speed) > 5) {
         const b = car.body, dx = n.x - b.position.x, dz = n.z - b.position.z, d = Math.hypot(dx, dz);
@@ -36,7 +42,8 @@ export default {
       }
       n.x += vx * dt; n.z += vz * dt; if (n.scare > 0) city.pushOut(n, 0.4);
       n.play(n.scare > 0 ? 'sprint' : 'walk'); n.action.timeScale = n.scare > 0 ? 1.25 : n.speed / 1.35;
-      n.root.position.set(n.x, city.height(n.x, n.z), n.z); const h = Math.atan2(vx, vz); n.root.rotation.y += Math.atan2(Math.sin(h - n.root.rotation.y), Math.cos(h - n.root.rotation.y)) * Math.min(1, dt * 8); n.mixer.update(dt);
+      n.root.position.set(n.x, city.height(n.x, n.z), n.z); const h = Math.atan2(vx, vz); n.root.rotation.y += Math.atan2(Math.sin(h - n.root.rotation.y), Math.cos(h - n.root.rotation.y)) * Math.min(1, dt * 8); n.lag += dt; // uzaqdakının animasiyası 3 kadrdan bir
+      if (Math.hypot(n.x - p.pos.x, n.z - p.pos.z) < 45 || (this.frame + k++) % 3 === 0) { n.mixer.update(n.lag); n.lag = 0; }
     }
   },
 };

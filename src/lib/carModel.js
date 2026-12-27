@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { sitter, person } from './human.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { merge, partsMaterial } from './shape.js';
+import { shade } from './shade.js';
 export const RIDE = 0.62;       // kuzov mərkəzinin yerdən hündürlüyü
 export const MAN_SCALE = 1.7;   // personajı real boya gətirir
 // l, w, belt, roof, cab: toqquşma qutuları; axle, track, r: təkərlər; head: sürücünün başı, hand: sükan [y, z]
@@ -55,7 +56,8 @@ export function wheelSpots(id) { const t = TYPES[id]; return [[1, 0], [-1, 0], [
 export function buildCar(id, color) {
   const t = TYPES[id], S = store[t.model], group = new THREE.Group(), shell = new THREE.Group(), wheels = [], tails = [], no = Math.floor(Math.random() * PLATES.length); shell.position.y = -RIDE; group.add(shell); let brake = false, level = -1, driving = false;
   const mesh = (to, g, m, cast) => { const o = new THREE.Mesh(g, m); o.castShadow = !!cast; o.receiveShadow = true; to.add(o); return o; }, lamp = (o) => { const x = S.tex[o.userData.tex]; o.material = x ? (brake ? x.brake : x.on) : brake ? mats.brake : mats.tail; };
-  const part = (to, p, l) => { const o = mesh(to, p.geo, p.tex ? S.tex[p.tex].on : p.role === 'paint' ? paint(color) : p.role === 'glass' ? (l === 2 ? mats.clear : mats.glass) : mats[p.role], p.role === 'paint' || to.userData.wheel); if (p.role === 'tail') { o.userData.tex = p.tex; tails.push(o); lamp(o); } };
+  const part = (to, p, l) => { const o = mesh(to, p.geo, p.tex ? S.tex[p.tex].on : p.role === 'paint' ? paint(color) : p.role === 'glass' ? (l === 2 ? mats.clear : mats.glass) : mats[p.role], false); if (p.role === 'tail') { o.userData.tex = p.tex; tails.push(o); lamp(o); } };
+  S.shade ??= shade([...S.b[0].map((p) => p.geo.clone().translate(0, -RIDE, 0)), ...wheelSpots(id).flatMap((w) => S.w[0].map((p) => p.geo.clone().scale(w.x < 0 ? -1 : 1, 1, 1).translate(w.x, w.y, w.z)))], false); group.add(S.shade.clone()); // kölgəni bütün maşın üçün bir sadə obyekt salır
   const body = [], extra = new THREE.Group(); shell.add(extra); // nömrə və nişan orta məsafədən görünür
   mesh(extra, S.d.plateF, plate(no)); mesh(extra, S.d.plateR, plate(no)); mesh(extra, S.d.badgeF, badge()); mesh(extra, S.d.badgeR, badge());
   const T = S.top, mid = (t.cab[1] + t.cab[2]) / 2;

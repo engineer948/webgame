@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { attribute, uniform, uv, texture, positionWorld, normalWorldGeometry, cameraPosition, cameraViewMatrix, vec2, vec3, vec4, float, floor, fract, sin, dot, abs, max, min, mix, step, smoothstep, length, fwidth, sqrt, mx_noise_float, mrt } from 'three/tsl';
 import { canvas, tex } from './textures.js';
+import { shared } from './still.js';
 
 // 0 köhnə Bakı əhəngdaşı, 1 sovet paneli, 2 şüşə qüllə, 3 məhəllə evi, 4 yeni tikili. Ölçülər metrlədir.
 export const KIND = [
@@ -19,7 +20,7 @@ const hash = (a, b, c) => fract(sin(a.mul(127.1).add(b.mul(311.7)).add(c.mul(74.
 const steady = (s) => floor(s.mul(2048).add(0.5)).div(2048); // piksellər arasında yuvarlaqlaşma təsadüfi ədədi dəyişməsin
 const sdBox = (p, c, h) => { const q = abs(p.sub(c)).sub(h); return length(max(q, 0)).add(min(max(q.x, q.y), 0)); };
 
-export const U = { night: uniform(0), sun: null };
+export const U = { night: shared(uniform(0)), sun: null };
 const photo = {}; let loader = null; // assets/tex: real daş, suvaq, beton fotoları
 export function material(name) { if (photo[name]) return photo[name]; loader ??= new THREE.TextureLoader(); const get = (s, srgb) => { const t = loader.load(`assets/tex/${name}_${s}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 12; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }; return (photo[name] = { map: get('d', true), nor: get('n', false) }); } // n: xy normal, b parlaqlıq
 

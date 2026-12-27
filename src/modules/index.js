@@ -24,4 +24,5 @@ import audio from './audio.js';
 import hud from './hud.js';
 import weather from './weather.js';
 import creator from './creator.js';
-export default [render, physics, input, sky, weather, city, vehicles, camera, player, traffic, people, drift, lights, grass, detail, money, pilot, race, stunts, police, taxi, garage, audio, hud, creator];
+import settings from './settings.js';
+export default [render, physics, input, sky, weather, city, vehicles, camera, player, traffic, people, drift, lights, grass, detail, money, pilot, race, stunts, police, taxi, garage, audio, hud, settings, creator];

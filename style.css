@@ -47,3 +47,10 @@ h1{margin:0 0 auto -.03em;font-size:clamp(120px,27vh,300px);line-height:.76;font
 #mkinfo{font-size:17px;opacity:.75;min-height:1.4em}#creator .end{display:grid;grid-template-columns:auto auto 1fr;gap:8px}
 
 body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;background:#000;z-index:1;pointer-events:none;transition:height .5s}body::before{top:0}body::after{bottom:0}.cine::before,.cine::after{height:11vh}.cine #map,.cine #top,.cine #stars,.cine #speed{display:none}#toast,#speed,#hint,#job,#race,#drift{z-index:2}
+
+#settings{position:fixed;right:0;top:0;bottom:0;width:min(440px,100vw);z-index:5;display:flex;flex-direction:column;gap:10px;padding:20px;background:#14110ee6;overflow:auto}
+#settings h2{margin:0;font-size:46px;line-height:.9;font-weight:800;text-transform:uppercase}#settings button{background:#efe4cc1f;padding:6px 10px;font-weight:700}#settings button:hover{background:#efe4cc38}#settings button.on,#settings button.main{background:var(--tail)}#settings button[aria-disabled=true]{opacity:.3;cursor:default}
+#settings .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#settings .note{font-size:17px;opacity:.75;min-height:1.3em;flex:none}#settings .rows{display:flex;flex-direction:column;gap:6px}
+#settings .row{display:grid;grid-template-columns:1fr 34px 118px 34px;align-items:center;gap:6px;line-height:1.1}#settings .row b{text-align:center}#settings .main{flex:none}
+#fps{position:fixed;right:24px;top:154px;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}.cine #fps{display:none}
+#creator .row.num{grid-template-columns:130px 1fr 52px}#creator output{font-size:14px;opacity:.75;text-align:right}#creator .rows h3{margin:8px 0 0;font-size:17px;opacity:.8;flex:none}#creator .reset{align-self:flex-end;flex:none}

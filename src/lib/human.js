@@ -2,13 +2,14 @@
 // ona görə eyni kliplər hər boya və hər bədənə, oyunda yaradılan personaja da uyğun gəlir.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { attribute, texture, uv, mix, vec3, vec4, float, normalView, positionViewDirection, dot, step, pow, max } from 'three/tsl';
+import { attribute, texture, uv, mix, vec3, vec4, float, normalView, positionViewDirection, dot, step, pow, max, uniform, clamp } from 'three/tsl';
 import { MakeHuman } from './makehuman.js';
 const CAST = 12, bodies = []; let CLIPS = null, kit = null;
 export const gunzip = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
 function material(map) {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.38 }), t = texture(map, uv()), part = attribute('part', 'vec2'), skin = step(0.5, part.y).mul(step(part.y, 1.5)).mul(step(0.2, part.x)), rim = pow(float(1).sub(max(dot(normalView, positionViewDirection), 0)), 2.5);
-  m.colorNode = vec4(mix(t.rgb, t.rgb.mul(vec3(1.12, 0.93, 0.86)), rim.mul(skin)), t.a); m.roughnessNode = part.x; m.metalnessNode = float(0); return m; // dərinin kənarı işıqda qızarır
+  const under = mix(uniform(map.userData.skin ?? new THREE.Color(0xc99a80)), t.rgb.mul(0.55), clamp(part.y.sub(3), 0, 1)), sheer = mix(under, t.rgb, clamp(rim.mul(0.6).add(0.5), 0, 1)); // şəffaf bluz təqlidi
+  m.colorNode = vec4(mix(mix(t.rgb, t.rgb.mul(vec3(1.12, 0.93, 0.86)), rim.mul(skin)), sheer, step(2.5, part.y)), t.a); m.roughnessNode = part.x; m.metalnessNode = float(0); return m; // dərinin kənarı işıqda qızarır
 }
 function pack({ pos, nor, uv: uvs, joints, weights, part }, lods, bones, info, map) {
   const A = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 3), uv: new THREE.BufferAttribute(uvs, 2), skinIndex: new THREE.BufferAttribute(Uint16Array.from(joints), 4), skinWeight: new THREE.BufferAttribute(weights, 4, true), part: new THREE.BufferAttribute(Float32Array.from(part, (x, i) => (i % 2 ? x : x / 255)), 2) };
@@ -42,8 +43,9 @@ export async function studio() {
   const pixels = (f, n) => { if (!pics.has(f)) pics.set(f, (async () => { const r = await fetch(dir + f); if (!r.ok) throw new Error(f); const im = await createImageBitmap(await r.blob()), c = new OffscreenCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, n, n); return g.getImageData(0, 0, n, n).data; })()); return pics.get(f); };
   return (kit = await MakeHuman.open(meta, (f) => gunzip(dir + f), pixels));
 }
+const skinColor = (d) => { const s = [0, 0, 0]; let n = 0; for (let y = 8; y < 1024; y += 16) for (let x = 8; x < 1024; x += 16, n++) for (let k = 0; k < 3; k++) s[k] += d[(y * 2048 + x) * 4 + k]; return new THREE.Color().setRGB(s[0] / n / 255, s[1] / n / 255, s[2] / n / 255, THREE.SRGBColorSpace); }; // şəffaf parçanın altındakı dəri rəngi
 export async function makeBody(look, old) { // look → bədən; şəkil dəyişməyibsə, köhnə atlas saxlanır
-  const mh = await studio(), m = await mh.build(look), key = JSON.stringify(m.cells); let map = old?.map; if (old?.key !== key) { const a = await mh.atlas(m.cells); map = new THREE.DataTexture(a.data, a.width, a.height); Object.assign(map, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8, needsUpdate: true }); }
+  const mh = await studio(), m = await mh.build(look), key = JSON.stringify(m.cells); let map = old?.map; if (old?.key !== key) { const a = await mh.atlas(m.cells); map = new THREE.DataTexture(a.data, a.width, a.height); Object.assign(map, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8, needsUpdate: true }); map.userData.skin = skinColor(a.data); }
   const b = pack(m, [m.idx], m.bones, { height: m.height, female: m.female, key, map, own: true, tris: m.idx.length / 3 }, map); if (map === old?.map) { b.mat.dispose(); b.mat = old.mat; } return b;
 }
 export function freeBody(b, next) { b.geos[0].dispose(); if (b.map !== next?.map) { b.map.dispose(); b.mat.dispose(); } }
@@ -68,6 +70,6 @@ export class Human {
     const m = new THREE.SkinnedMesh(body.geos[this.level ?? 1], body.mat); m.add(bones[0]); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.root.add(m); m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); this.mesh = m; this.bones = bones; this.mixer = new THREE.AnimationMixer(m); const now = this.name; this.name = ''; this.action = null; if (now) this.play(now, 0);
   }
   play(name, fade = 0.2) { if (this.name === name) return; this.name = name; const next = this.mixer.clipAction(this.body.clips.find((c) => c.name === name)); next.reset(); if (this.action && fade) { next.fadeIn(fade); this.action.fadeOut(fade); } else this.mixer.stopAllAction(); next.play(); this.action = next; }
-  setDetail(l) { if (l !== this.level) { this.level = l; this.mesh.geometry = this.body.geos[l]; } }
+  setDetail(l) { if (l !== this.level) { this.level = l; this.mesh.geometry = this.body.geos[l]; this.mesh.castShadow = l > 0; } }
   dispose() { this.mixer.stopAllAction(); this.root.removeFromParent(); this.mesh.skeleton.dispose(); }
 }

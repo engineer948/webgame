@@ -6,6 +6,9 @@ import { uniform, texture, positionWorld, normalMap, vec2, vec3, float, mix, smo
 import { water, leaves, tex, canvas } from '../lib/textures.js';
 import { U as light, layout, shopLayout, facadeMaterial, shopMaterial, material } from '../lib/facade.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { shared, still } from '../lib/still.js';
+import { shade } from '../lib/shade.js';
+import { gfx } from '../lib/gfx.js';
 const DRIVE = new Set(['tertiary', 'primary', 'trunk_link', 'trunk', 'residential', 'service', 'secondary', 'primary_link',
   'unclassified', 'living_street', 'secondary_link', 'tertiary_link']);
 const MAIN = new Set(['primary', 'trunk', 'secondary', 'tertiary']);
@@ -18,6 +21,7 @@ const FLAMES = new Set([253081850, 253082095, 253081914]);
 
 const UP = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(), Q = new THREE.Quaternion();
 
+const NEAR = { line: 420, side: 900, iron: 1300 }; // xırda səthlər uzaqda onsuz da görünmür
 class Mesher {
   constructor(H = () => 0) { this.H = H; this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
   vert(x, y, z, nx, ny, nz, u, v, c) {
@@ -181,12 +185,13 @@ export default {
     for (const n of ['tiles', 'iron']) { mats[n] = photo(T[n], uv()); mats[n].colorNode = texture(T[n].map, uv()).rgb.mul(1.6); if (n === 'iron') mats[n].metalnessNode = float(0.35); }
     { const up = step(0.6, normalWorldGeometry.y), P = positionWorld, flat = P.xz.div(3.5), wall = vec2(P.x.add(P.z).div(2.2), P.y.div(2.2)), m = (mats.roof = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.colorNode = mix(texture(T.stone.map, wall).rgb, texture(T.gravel.map, flat).rgb, up).mul(2.1); m.roughnessNode = float(0.88); }
     const ground = (t, scale, k, bright) => { const q = positionWorld.xz.div(scale), far = texture(t.map, q.div(9.7)).rgb.dot(vec3(0.33)).mul(1.4).add(0.5), m = photo(t, uv(), k), n = texture(t.nor, q), v = n.xy.mul(2).sub(1).mul(k); m.colorNode = texture(t.map, q).rgb.mul(bright).mul(far); m.roughnessNode = n.z; m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(v.x, 0, v.y.negate())), 0)).xyz.normalize(); return m; };
-    this.nightWet = uniform(0); const road = ground(T.road, 5, 0.9, 0.62); road.roughnessNode = road.roughnessNode.mul(float(1).sub(this.nightWet.mul(0.52))); mats.road = soak(road, { dark: 0.55 }); mats.side = soak(ground(T.paving, 3, 0.8, 1.35), { pool: 0.6, dark: 0.4 }); mats.line = wetStd({ roughness: 0.55 }, { dark: 0.2 });
+    this.nightWet = shared(uniform(0)); const road = ground(T.road, 5, 0.9, 0.62); road.roughnessNode = road.roughnessNode.mul(float(1).sub(this.nightWet.mul(0.52))); mats.road = soak(road, { dark: 0.55 }); mats.side = soak(ground(T.paving, 3, 0.8, 1.35), { pool: 0.6, dark: 0.4 }); mats.line = wetStd({ roughness: 0.55 }, { dark: 0.2 });
     const detail = tex(canvas(512, 512, (g) => { g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 26000; i++) { const v = 70 + Math.random() * 130; g.fillStyle = `rgba(${v},${v},${v},.35)`; g.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1 + Math.random() * 3); } }), false);
     const groundMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); groundMat.colorNode = texture(this.groundTexture(paint, 4096)).rgb.mul(texture(detail, positionWorld.xz.div(5)).r.mul(1.1).add(0.45)).mul(texture(detail, positionWorld.xz.div(47)).r.mul(0.7).add(0.65));
     soak(groundMat, { pool: 0, dark: 0.35, film: 0.6 }); this.relief(scene, groundMat, base);
-    for (const c of chunks.values()) for (const k in mats) { const m = c[k].mesh(mats[k]); if (!m) continue; m.receiveShadow = true; m.castShadow = k[0] === 'w' || ['shop', 'roof', 'tiles', 'iron'].includes(k); scene.add(m); }
-    this.time = uniform(0); const wn = water(), seaMat = new THREE.MeshStandardNodeMaterial({ color: 0x07303c, roughness: 0.09, metalness: 0.25 }), wu = positionWorld.xz.div(26);
+    this.chunks = []; const casters = new Map(); for (const c of chunks.values()) for (const k in mats) { const m = c[k].mesh(mats[k]); if (!m) continue; m.receiveShadow = true; scene.add(still(m)); const o = { m, k, s: m.geometry.boundingSphere }; this.chunks.push(o); if (k[0] === 'w' || ['shop', 'roof', 'tiles', 'iron'].includes(k)) (casters.get(c) ?? casters.set(c, []).get(c)).push(m.geometry); }
+    for (const l of casters.values()) scene.add(shade(l)); // bir məhəllənin bütün divarları və damları kölgə üçün bir obyektdir
+    this.time = shared(uniform(0)); const wn = water(), seaMat = new THREE.MeshStandardNodeMaterial({ color: 0x07303c, roughness: 0.09, metalness: 0.25 }), wu = positionWorld.xz.div(26);
     const n1 = texture(wn, wu.add(vec2(this.time.mul(0.018), this.time.mul(0.011)))).rgb, n2 = texture(wn, wu.mul(2.7).sub(vec2(this.time.mul(0.03), this.time.mul(0.014)))).rgb; seaMat.normalNode = normalMap(n1.add(n2).mul(0.5), vec2(0.55));
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000, 40, 40).rotateX(-Math.PI / 2), seaMat); sea.position.y = -1.6; sea.receiveShadow = true; scene.add(sea);
 
@@ -246,7 +251,7 @@ export default {
   relief(scene, mat, base) {
     const t = this.terrain, W = (t.nx - 1) * t.step, D = (t.nz - 1) * t.step, uv = (x, z) => [(x - t.x0) / W, 1 - (z - t.z0) / D];
     for (let i = 0; i < base.u.length / 2; i++) [base.u[i * 2], base.u[i * 2 + 1]] = uv(base.p[i * 3], base.p[i * 3 + 2]);
-    const flat = base.mesh(mat); flat.receiveShadow = true; scene.add(flat);
+    const flat = base.mesh(mat); flat.receiveShadow = true; scene.add(still(flat));
     const B = 34, n = new THREE.Vector3();
     for (let bj = 0; bj < t.nz - 1; bj += B) for (let bi = 0; bi < t.nx - 1; bi += B) {
       const w = Math.min(B, t.nx - 1 - bi) + 1, d = Math.min(B, t.nz - 1 - bj) + 1, pos = [], nor = [], tex = [], idx = [];
@@ -260,13 +265,13 @@ export default {
       }
       if (!idx.length) continue;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(tex, 2)); g.setIndex(idx);
-      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m);
+      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(still(m));
     }
   },
 
   // Alov Qüllələri: real bünövrə yuxarı qalxdıqca yığılıb alov formasını alır
   flames(scene, list) {
-    this.night = uniform(0); const m0 = (this.flameMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x4f7488, metalness: 0.85, roughness: 0.1, side: THREE.DoubleSide })), P = positionWorld;
+    this.night = shared(uniform(0)); const m0 = (this.flameMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x4f7488, metalness: 0.85, roughness: 0.1, side: THREE.DoubleSide })), P = positionWorld;
     const floors = step(0.12, fract(P.y.div(3.6))).mul(step(0.05, fract(P.x.add(P.z).div(2.6)))); m0.colorNode = mix(vec3(0.05, 0.055, 0.06), vec3(0.3, 0.35, 0.38), floors);
     const y01 = uv().y, nz = mx_fractal_noise_float(vec3(P.x.mul(0.035), P.y.mul(0.028).sub(this.time.mul(0.55)), P.z.mul(0.035)), 4), heat = smoothstep(-0.15, 0.75, nz.add(float(1).sub(y01).mul(0.75)).sub(0.22)); // gecə fasadda LED alov
     m0.emissiveNode = mix(vec3(0.85, 0.03, 0.005), vec3(1, 0.42, 0.05), heat).mul(heat).mul(floors.mul(0.85).add(0.15)).mul(this.night).mul(1.05);
@@ -335,7 +340,7 @@ export default {
   scatter(scene, list, geo, mat, shadow, tint = true, far = 900) {
     const cells = new Map(); for (const o of list) { const k = Math.floor(o.x / 480) + '|' + Math.floor(o.z / 480); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(o); }
     this.props ??= []; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
-    for (const l of cells.values()) { const im = new THREE.InstancedMesh(geo, mat, l.length); l.forEach((o, i) => { im.setMatrixAt(i, m.compose(p.set(o.x, o.y, o.z), q.setFromAxisAngle(UP, o.a), s.setScalar(o.s))); if (tint && o.c !== undefined) im.setColorAt(i, c.setHex(o.c)); }); im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); this.props.push({ im, far, shadow }); }
+    for (const l of cells.values()) { const im = new THREE.InstancedMesh(geo, mat, l.length); l.forEach((o, i) => { im.setMatrixAt(i, m.compose(p.set(o.x, o.y, o.z), q.setFromAxisAngle(UP, o.a), s.setScalar(o.s))); if (tint && o.c !== undefined) im.setColorAt(i, c.setHex(o.c)); }); im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(still(im)); this.props.push({ im, far, shadow }); }
   },
 
   shopLights() { // gecə vitrinlərin işığı səkiyə düşür
@@ -410,7 +415,7 @@ export default {
     const night = this.core.get('sky').night; this.time.value += dt; this.night.value = night; light.night.value = night;
     this.lampMat.emissiveIntensity = night * 14; this.nightWet.value = night; // gecə asfalt nəm kimi parlayır
     if ((this.timer -= dt) > 0) return; this.timer = 0.25;
-    const eye = this.core.get('sky').focus; for (const o of this.props) { const s = o.im.boundingSphere, d = Math.hypot(s.center.x - eye.x, s.center.z - eye.z) - s.radius; o.im.visible = d < o.far; o.im.castShadow = o.shadow && d < 200; }
+    const eye = this.core.get('sky').focus, far = [0.4, 0.65, 1, 1.5][gfx.view]; for (const o of this.props) { const s = o.im.boundingSphere, d = Math.hypot(s.center.x - eye.x, s.center.z - eye.z) - s.radius; o.im.visible = d < o.far * far; o.im.castShadow = o.shadow && d < 160; } for (const o of this.chunks) if (NEAR[o.k]) o.m.visible = Math.hypot(o.s.center.x - eye.x, o.s.center.z - eye.z) - o.s.radius < NEAR[o.k] * far;
     const { world, CANNON } = this.core.get('physics'), keep = new Set();
     const cars = this.core.has('vehicles') ? this.core.get('vehicles').list : [];
     for (const v of cars) for (const s of this.segments(v.body.position.x, v.body.position.z, 28)) {

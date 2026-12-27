@@ -1,7 +1,8 @@
 // Yaş səth: yağışda asfalt tündləşir və parıldayır, çala yerlərdə gölməçə yığılır və güzgü kimi əks etdirir.
 import * as THREE from 'three';
 import { uniform, texture, positionWorld, normalWorldGeometry, materialRoughness, materialColor, materialNormal, cameraViewMatrix, smoothstep, mix, vec2, vec3, vec4, float, sin } from 'three/tsl';
-export const wet = uniform(0), rainTime = uniform(0), rainNow = uniform(0);
+import { shared } from './still.js';
+export const wet = shared(uniform(0)), rainTime = shared(uniform(0)), rainNow = shared(uniform(0));
 let map = null;
 function puddles() { // təkrarlanan yumşaq səs-küy: harada su yığılır (r) və damcı halqaları üçün təsadüfi ədəd (g)
   const N = 256, d = new Uint8Array(N * N * 4), grid = (n) => { const g = Array.from({ length: n * n }, () => Math.random()), s = (t) => t * t * (3 - 2 * t); return (x, y) => { const u = (x / N) * n, v = (y / N) * n, i = Math.floor(u), j = Math.floor(v), a = s(u - i), b = s(v - j), q = (p, r) => g[((r + n) % n) * n + ((p + n) % n)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; }; }, o = [grid(5), grid(11), grid(27), grid(64)];

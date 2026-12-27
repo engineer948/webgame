@@ -12,6 +12,8 @@ Brauzerdə işləyən açıq mənbəli Bakı oyunu: real küçələr və yoxuşl
 Hava qaralanda (tez gəlsin deyə N bas) yarışçılar real bir dayanacağa yığışır, xəritədə narıncı nöqtə görünür. Yanaş, H ilə siqnal ver: hamı şəhərin o biri dayanacağına yarışır. Trafik açıqdır, yolu özün seçirsən, istədiyin vaxt çıxa bilərsən. Rəqiblər oyunçu ilə eyni fizika və drift modeli ilə sürür.
 
 ## Qrafika
+
+Menyuda və ya oyunda `O`: kölgə, əks, işıq, bina detalı, maşın və adam sayı kimi hər şey ayrıca tənzimlənir (`src/lib/gfx.js`). Tərpənməyən obyektlər `src/lib/still.js` ilə işarələnir ki, hər kadr yenidən göndərilməsin; şeyderlər oyun açılanda hazırlanır (`src/lib/warm.js`, `?cold` bunu ötürür).
 WebGPU ilə işləyir: Linux-da Vulkan, Windows-da DirectX 12, Mac-da Metal. WebGPU olmayan brauzerdə özü WebGL2-yə keçir (`?webgl` ilə məcburi seçilir). Əkslər (SSR), kölgəli künclər (GTAO), işıq saçma (bloom) və 3 pilləli kölgə var. Yuxarıdakı düymə ilə Ultra / Yüksək / Orta / Aşağı seçilir. Oyun kompüter üçündür, telefon dəstəyi yoxdur.
 
 ## İşə salmaq
@@ -46,6 +48,6 @@ Modellər açıq lisenziyalıdır (CC BY 4.0), müəlliflər `CREDITS.md`-dədir
 
 ## Personajlar
 
-Adamlar MakeHuman (CC0) ilə qurulur. Menyudakı "Personajını yarat" düyməsi və ya oyunda `C` MakeHuman qurucusunu brauzerin içində açır: cins, yaş, əzələ, çəki, boy, üz, saç, geyim. Seçim brauzerdə yadda qalır. `src/lib/makehuman.js` həm oyunda, həm də piyadaları hazırlayan `tools/people.mjs`-də işləyir; datanı `tools/makehuman-data.mjs` toplayır.
+Adamlar MakeHuman (CC0) ilə qurulur. Menyudakı "Personajını yarat" düyməsi və ya oyunda `C` MakeHuman qurucusunu brauzerin içində açır: cins, yaş (18-dən), əzələ, çəki, boy, bədən ölçüləri, üz forması, saç, geyim. Seçim brauzerdə yadda qalır. `src/lib/makehuman.js` həm oyunda, həm də piyadaları hazırlayan `tools/people.mjs`-də işləyir; datanı `tools/makehuman-data.mjs` toplayır.
 
 `K` kino kameranı, `Y` yağışı açıb-bağlayır.
