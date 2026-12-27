@@ -106,8 +106,8 @@ export default {
     if (level === 0) { p.mesh.visible = false; p.at = null; } else if (!p.at || Math.hypot(p.at.x - pos.x, p.at.z - pos.z) > 9) { p.at = { x: pos.x, z: pos.z }; this.fill(p, pos.x, pos.z, p.r[level - 1]); }
     if ((this.timer -= dt) > 0) return; this.timer = 0.2; let budget = 2;
     const far = level === 3 ? 1.8 : 1, top = level, set = (o, g, near, mid) => { near *= far; mid *= far; const d = g.position.distanceTo(camera.position), l = Math.min(top === 0 ? 1 : 2, d < near ? 2 : d < mid ? 1 : 0); if (l !== (o.lod ?? 1) && budget-- > 0) { o.lod = l; o.setDetail(l); } };
-    const mine = this.core.get('player').vehicle; for (const v of this.core.get('vehicles').list) set(v, v.group, v === mine ? 40 : 24, 75);
-    for (const c of this.core.get('traffic').cars) set(c, c.group, 18, 65); const man = this.core.get('player').man; set(man, man.root, 14, 40); for (const h of this.core.get('people').list) set(h, h.root, 9, 32);
-    if (this.core.has('race')) for (const h of this.core.get('race').crowd) set(h, h.root, 10, 34); if (this.core.has('garage')) for (const c of this.core.get('garage').cars) set(c, c.group, 26, 80); const f = this.core.has('taxi') && this.core.get('taxi').man; if (f) set(f, f.root, 14, 40);
+    const mine = this.core.get('player').vehicle; for (const v of this.core.get('vehicles').list) set(v, v.group, v === mine ? 40 : 15, 60);
+    for (const c of this.core.get('traffic').cars) set(c, c.group, 13, 55); const man = this.core.get('player').man; set(man, man.root, 14, 40); for (const h of this.core.get('people').list) set(h, h.root, 9, 32);
+    if (this.core.has('race')) for (const h of this.core.get('race').crowd) set(h, h.root, 10, 34); if (this.core.has('garage')) for (const c of this.core.get('garage').cars) set(c, c.group, 14, 80); const f = this.core.has('taxi') && this.core.get('taxi').man; if (f) set(f, f.root, 14, 40);
   },
 };

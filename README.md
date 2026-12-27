@@ -40,3 +40,6 @@ Sonra `src/modules/index.js` siyahısına yaz. `optional: true` olan modul xəta
 Hadisələr: `start`, `enter`, `exit`, `crash`, `drift`, `honk`, `splash`, `toast`, `quality`, `race`, `count`, `steal`, `money`, `jump`, `fare`, `busted`, `buy`.
 
 Lisenziya: GPL-3.0. Üçüncü tərəf hissələri: [CREDITS.md](CREDITS.md).
+
+## Maşın modelləri
+Modellər açıq lisenziyalıdır (CC BY 4.0), müəlliflər `CREDITS.md`-dədir. `tools/cars.mjs` onları oyun formatına çevirir: marka loqolarını silir, uydurma nişan və nömrə qoyur, 3 detal səviyyəsi yaradır. Yeni maşın üçün oraya bir bənd, `src/lib/carModel.js`-də `TYPES`-a bir sətir əlavə et.

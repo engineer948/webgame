@@ -2,16 +2,16 @@
 // (src/ts/vehicles/Car.ts, Vehicle.ts; MIT, (c) 2020 swift502) uyğunlaşdırılıb.
 import * as THREE from 'three';
 import { Spring } from '../core/spring.js';
-import { TYPES, RIDE, buildCar, wheelSpots, setLights } from '../lib/carModel.js';
+import { TYPES, RIDE, buildCar, wheelSpots, setLights, loadCars } from '../lib/carModel.js';
 const MASS = 1100, GEARS = { R: -11, 0: 0, 1: 9, 2: 17, 3: 26, 4: 35, 5: 46 }, ACCEL = [0, 7.5, 5.8, 4.4, 3.4, 2.7], REST = 0.34, MAX = 12;
 export const PAINT = [0xf4f4f2, 0xf4f4f2, 0xc8372f, 0x2f5fb8, 0x22242a, 0x22242a, 0xe0b52e, 0x3f8a5a, 0xa9aeb4, 0x6b2f7d];
-export const TRAFFIC = ['classic', 'classic', 'sedan', 'sedan', 'hatch', 'suv', 'coupe', 'cab', 'cab'];
+export const TRAFFIC = ['classic', 'sedan', 'sedan', 'hatch', 'hatch', 'hatch', 'suv', 'tuner', 'coupe', 'cab', 'cab'];
 const n = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q0 = new THREE.Quaternion(), qh = new THREE.Quaternion(), qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 
 export default {
   id: 'vehicles',
   requires: ['render', 'physics', 'city', 'sky'],
-  init(core) { this.core = core; this.list = []; this.driven = null; return this; },
+  async init(core) { this.core = core; this.list = []; this.driven = null; await loadCars(); return this; },
   model(type, color) { return buildCar(type, color); },
 
   spawn(x, z, heading, { type = 'sedan', color = 0xffffff, speed = 0 } = {}) {

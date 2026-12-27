@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mrt, vec4, vec2 } from 'three/tsl';
 import { Human } from '../lib/human.js';
 import { RIDE } from '../lib/carModel.js';
-const RIVALS = [['Elvin', 'coupe', 0x12b5c9, 0x18e0ff, 1.0], ['Rüfət', 'coupe', 0xe8e8ea, 0xb04bff, 0.95], ['Murad', 'sedan', 0x15161a, 0xff2f6d, 0.9]], CROWD = 9;
+const RIVALS = [['Elvin', 'tuner', 0x12b5c9, 0x18e0ff, 1.0], ['Rüfət', 'coupe', 0xe8e8ea, 0xb04bff, 0.95], ['Murad', 'super', 0x15161a, 0xff2f6d, 0.9]], CROWD = 9;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), $ = (id) => document.getElementById(id);
 
 export default {
