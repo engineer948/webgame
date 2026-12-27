@@ -32,7 +32,7 @@ export default {
     const p = this.core.get('player'), v = p.vehicle; if (this.core.get('input').pressed('horn') && v) this.horn(0.1);
     if (!this.out) return; const t = this.ctx.currentTime;
     this.wind.v.gain.setTargetAtTime(0.04 + (v ? Math.min(0.14, Math.abs(v.speed) * 0.004) : 0), t, 0.2);
-    const slide = v ? Math.max(0, ...v.ray.wheelInfos.map((w) => (w.isInContact ? 1 - w.skidInfo : 0))) : 0; this.skid.v.gain.setTargetAtTime(v && Math.abs(v.speed) > 4 && slide > 0.25 ? 0.12 : 0, t, 0.05);
+    const slide = v ? Math.max(0, ...v.ray.wheelInfos.map((w) => (w.isInContact ? 1 - w.skidInfo : 0))) : 0; this.skid.v.gain.setTargetAtTime(v && Math.abs(v.speed) > 4 && (v.drift || slide > 0.25) ? 0.14 : 0, t, 0.05);
     if (!this.engine) return; this.engine.parameters.get('rpm').setTargetAtTime(v ? v.rpm : 0, t, 0.04); this.engine.parameters.get('throttle').setTargetAtTime(v ? Math.abs(v.control.throttle) : 0, t, 0.05); this.vol.gain.setTargetAtTime(v ? 0.35 + Math.abs(v.control.throttle) * 0.3 : 0, t, 0.08);
   },
 };

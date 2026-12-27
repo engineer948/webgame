@@ -9,6 +9,7 @@ import camera from './camera.js';
 import player from './player.js';
 import traffic from './traffic.js';
 import people from './people.js';
+import drift from './drift.js';
 import audio from './audio.js';
 import hud from './hud.js';
-export default [render, physics, input, sky, city, vehicles, camera, player, traffic, people, audio, hud];
+export default [render, physics, input, sky, city, vehicles, camera, player, traffic, people, drift, audio, hud];

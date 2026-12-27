@@ -39,7 +39,7 @@ export default {
       }
       n.x += vx * dt; n.z += vz * dt; if (n.scare > 0) city.pushOut(n, 0.4);
       n.play(n.scare > 0 ? 'sprint' : 'run'); n.action.timeScale = n.scare > 0 ? 1.2 : 0.5;
-      n.root.position.set(n.x, 0, n.z); const h = Math.atan2(vx, vz); n.root.rotation.y += Math.atan2(Math.sin(h - n.root.rotation.y), Math.cos(h - n.root.rotation.y)) * Math.min(1, dt * 8); n.mixer.update(dt);
+      n.root.position.set(n.x, city.height(n.x, n.z) - 0.07, n.z); const h = Math.atan2(vx, vz); n.root.rotation.y += Math.atan2(Math.sin(h - n.root.rotation.y), Math.cos(h - n.root.rotation.y)) * Math.min(1, dt * 8); n.mixer.update(dt);
     }
   },
 };

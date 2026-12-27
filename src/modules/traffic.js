@@ -1,8 +1,9 @@
 // Trafik: real yol qrafı üzrə sağ zolaqla gedən kinematik maşınlar.
-import { PAINT } from './vehicles.js';
+import { RIDE } from '../lib/carModel.js';
+import { PAINT, TRAFFIC } from './vehicles.js';
 export default {
   id: 'traffic', optional: true,
-  requires: ['city', 'vehicles', 'physics', 'player', 'render'],
+  requires: ['city', 'vehicles', 'physics', 'player', 'render', 'sky'],
   init(core) {
     this.core = core; this.cars = []; this.max = core.get('render').mobile ? 14 : 28; this.near = []; this.scan = 0; this.fixed(0); return this;
   },
@@ -14,16 +15,16 @@ export default {
     c.x += (x - c.x) * k; c.z += (z - c.z) * k; c.heading += Math.atan2(Math.sin(h - c.heading), Math.cos(h - c.heading)) * k;
   },
   add(edge) {
-    const { CANNON, world } = this.core.get('physics'), color = PAINT[Math.floor(Math.random() * PAINT.length)], m = this.core.get('vehicles').model(color);
+    const { CANNON, world } = this.core.get('physics'), color = PAINT[Math.floor(Math.random() * PAINT.length)], m = this.core.get('vehicles').model(TRAFFIC[Math.floor(Math.random() * TRAFFIC.length)], color);
     const c = { ...m, edge, s: Math.random() * edge.len, x: 0, z: 0, heading: 0, speed: 6, max: 8 + Math.random() * 6, stuck: 0 }; this.place(c, 0);
     if (this.cars.some((o) => Math.hypot(o.x - c.x, o.z - c.z) < 9) || this.core.get('vehicles').nearest(c, 9)) return;
     c.body = new CANNON.Body({ type: CANNON.Body.KINEMATIC, mass: 0, shape: new CANNON.Box(new CANNON.Vec3(1.04, 0.7, 2.1)) });
-    c.body.position.set(c.x, 0.85, c.z); world.addBody(c.body); this.core.get('render').scene.add(c.group); this.cars.push(c); this.pose(c);
+    world.addBody(c.body); this.core.get('render').scene.add(c.group); this.cars.push(c); this.pose(c);
   },
-  pose(c) { c.group.position.set(c.x, 0.71, c.z); c.group.rotation.y = c.heading; },
+  pose(c) { this.core.get('city').place(c.group, c.x, c.z, c.heading, RIDE); c.body.position.set(c.x, c.group.position.y, c.z); c.body.quaternion.copy(c.group.quaternion); },
   drop(c) { this.core.get('physics').world.removeBody(c.body); c.group.removeFromParent(); this.cars.splice(this.cars.indexOf(c), 1); },
   nearest(p, r) { let b = null; for (const c of this.cars) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < r) { r = d; b = c; } } return b; },
-  take(c) { this.drop(c); return this.core.get('vehicles').spawn(c.x, c.z, c.heading, { color: c.color, speed: c.speed }); },
+  take(c) { this.drop(c); return this.core.get('vehicles').spawn(c.x, c.z, c.heading, { type: c.type, color: c.color, speed: c.speed }); },
   fixed(dt) {
     const p = this.core.get('player');
     if ((this.scan -= dt) <= 0) {
@@ -48,10 +49,10 @@ export default {
         const pick = out.filter((e) => e.cls !== 'service'), next = pick.length ? pick : out; if (!next.length) { this.drop(c); continue; }
         c.s -= c.edge.len; c.edge = next[Math.floor(Math.random() * next.length)];
       }
-      const ox = c.x, oz = c.z; this.place(c, dt); c.body.position.set(c.x, 0.85, c.z); c.body.quaternion.setFromEuler(0, c.heading, 0);
-      if (dt) c.body.velocity.set((c.x - ox) / dt, 0, (c.z - oz) / dt); c.roll = (c.roll ?? 0) + (c.speed * dt) / 0.4;
+      const ox = c.x, oz = c.z; this.place(c, dt); this.pose(c);
+      if (dt) c.body.velocity.set((c.x - ox) / dt, 0, (c.z - oz) / dt); c.roll = (c.roll ?? 0) + (c.speed * dt) / 0.34;
     }
   },
-  update() { for (const c of this.cars) { this.pose(c); for (const w of c.wheels) w.rotation.x = c.roll; } },
+  update() { for (const c of this.cars) { for (const w of c.wheels) w.rotation.x = c.roll; } },
 };
 const inRange = ([x, z], p, a, b) => { const d = Math.hypot(x - p.x, z - p.z); return d > a && d < b; };

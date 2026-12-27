@@ -7,11 +7,8 @@ export default {
     world.allowSleep = true;
     world.defaultContactMaterial.friction = 0.05;
     world.defaultContactMaterial.restitution = 0.15;
-    const ground = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Plane() });
-    ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
-    world.addBody(ground);
     this.world = world;
-    return { world, ground, CANNON };
+    return { world, CANNON }; // yerlə təmas vehicles modulundadır: relyefi city.height verir
   },
   fixed(dt) { this.world.step(dt); },
 };

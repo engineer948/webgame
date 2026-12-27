@@ -24,7 +24,7 @@ export default {
     const c = Math.cos(this.pitch), dir = new THREE.Vector3(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c), end = this.t.clone().addScaledVector(dir, this.want);
     const hit = this.core.get('city').ray(this.t, end), free = hit < 1 ? Math.max(0.6, this.want * hit - 0.4) : this.want;
     this.dist = free < this.dist ? free : this.dist + (free - this.dist) * Math.min(1, dt * 5);
-    camera.position.copy(this.t).addScaledVector(dir, this.dist); camera.position.y = Math.max(0.35, camera.position.y);
+    camera.position.copy(this.t).addScaledVector(dir, this.dist); camera.position.y = Math.max(this.core.get('city').height(camera.position.x, camera.position.z) + 0.6, camera.position.y);
     if (this.shake > 0.01) { camera.position.x += (Math.random() - 0.5) * this.shake; camera.position.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.exp(-dt * 7); }
     camera.lookAt(this.t); const fov = 62 + fast * 16; if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
   },

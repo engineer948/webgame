@@ -10,7 +10,7 @@ export default {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.getElementById('game').append(renderer.domElement);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(62, 1, 0.2, 2600);
+    const camera = new THREE.PerspectiveCamera(62, 1, 0.4, 3200);
     const resize = () => {
       renderer.setSize(innerWidth, innerHeight);
       camera.aspect = innerWidth / innerHeight;

@@ -31,3 +31,7 @@ h1{margin:0;font-size:clamp(56px,13vw,150px);line-height:.9;font-weight:800;lett
 .touch #speed{right:16px;bottom:auto;top:54px;text-align:right}.touch #kmh{font-size:38px}
 .touch .keys{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#drift{position:fixed;left:50%;top:22%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 10px #000b}
+#dpts{display:block;font-size:54px;line-height:1;font-variant-numeric:tabular-nums;color:#ffd9a0}#drift.lost #dpts{color:#ff8a7a;text-decoration:line-through}
+#dinfo{font-weight:700}
