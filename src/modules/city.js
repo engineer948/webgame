@@ -119,7 +119,7 @@ export default {
     };
 
     // --- binalar və divar şəbəkəsi
-    this.buildings = []; this.tops = []; this.bal = []; this.facades = []; this.cells = new Map();
+    this.buildings = []; this.tops = []; this.bal = []; this.facades = []; this.cells = new Map(); this.blocks = new Map();
     const addCell = (x, z, s) => { const k = Math.floor(x / CELL) + '|' + Math.floor(z / CELL); let c = this.cells.get(k); if (!c) this.cells.set(k, (c = new Set())); c.add(s); };
     this.marks = new Map(); this.addCell = addCell;
     for (const [id, h10, m10, , rings] of d.buildings) {
@@ -141,7 +141,7 @@ export default {
         const s = { ax: a[0], az: a[1], bx: b[0], bz: b[1], h, body: null };
         for (let t = 0, n = Math.ceil(l / 15); t <= n; t++) addCell(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n, s);
       }
-      this.buildings.push({ ring: out, h });
+      const B = { ring: out, h, holes: rs.slice(1) }; this.buildings.push(B); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [px, pz] of out) { x0 = Math.min(x0, px); x1 = Math.max(x1, px); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz); } for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) { const k = i + '|' + j; (this.blocks.get(k) ?? this.blocks.set(k, []).get(k)).push(B); }
     }
 
     // --- yollar və hərəkət qrafı
@@ -375,6 +375,9 @@ export default {
 
   blocked(x, z, r) { for (const s of this.segments(x, z, r + 8)) if (near(s, x, z).d < r) return true; return false; },
 
+  // Nöqtə binanın içindədir? (həyətlər sayılmır)
+  within(x, z) { for (const b of this.blocks.get(Math.floor(x / CELL) + '|' + Math.floor(z / CELL)) ?? []) if (inside(b.ring, x, z) && !b.holes.some((h) => inside(h, x, z))) return true; return false; },
+
   // Dairəni (piyadanı) divarlardan kənara itələyir
   pushOut(p, r) {
     for (let k = 0; k < 2; k++) for (const s of this.segments(p.x, p.z, r + 1)) { const n = near(s, p.x, p.z); if (n.d < r && n.d > 1e-5) { p.x += ((p.x - n.x) / n.d) * (r - n.d); p.z += ((p.z - n.z) / n.d) * (r - n.d); } }
@@ -415,8 +418,8 @@ export default {
     const cars = this.core.has('vehicles') ? this.core.get('vehicles').list : [];
     for (const v of cars) for (const s of this.segments(v.body.position.x, v.body.position.z, 28)) {
       keep.add(s); if (this.active.has(s)) continue;
-      const l = Math.hypot(s.bx - s.ax, s.bz - s.az), b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(new CANNON.Vec3(l / 2, 3, 0.2)) });
-      const mx = (s.ax + s.bx) / 2, mz = (s.az + s.bz) / 2; b.position.set(mx, this.height(mx, mz) + 2.4, mz); b.quaternion.setFromEuler(0, -Math.atan2(s.bz - s.az, s.bx - s.ax), 0);
+      const l = Math.hypot(s.bx - s.ax, s.bz - s.az), mx = (s.ax + s.bx) / 2, mz = (s.az + s.bz) / 2; let lo = 1e9, hi = -1e9; for (let t = 0; t <= 4; t++) { const g = this.height(s.ax + (s.bx - s.ax) * t / 4, s.az + (s.bz - s.az) * t / 4); lo = Math.min(lo, g); hi = Math.max(hi, g); } const hy = (hi - lo) / 2 + 3.2, b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(new CANNON.Vec3(l / 2 + 0.1, hy, 0.3)) });
+      b.position.set(mx, (lo + hi) / 2 + 2.2, mz); b.quaternion.setFromEuler(0, -Math.atan2(s.bz - s.az, s.bx - s.ax), 0);
       world.addBody(b); this.active.set(s, b);
     }
     for (const [s, b] of this.active) if (!keep.has(s)) { world.removeBody(b); this.active.delete(s); }

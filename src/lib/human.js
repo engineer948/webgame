@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { attribute, texture, uv, mix, vec3, vec4, float, normalView, positionViewDirection, dot, step, pow, max, uniform, clamp, smoothstep } from 'three/tsl';
 import { MakeHuman } from './makehuman.js';
-const CAST = 12, bodies = []; let CLIPS = null, kit = null;
+const CAST = 12, COPS = 2, bodies = []; let CLIPS = null, kit = null;
 export const gunzip = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
 function material(map) {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.38 }), t = texture(map, uv()), part = attribute('part', 'vec2'), skin = step(0.5, part.y).mul(step(part.y, 1.5)).mul(step(0.2, part.x)), rim = pow(float(1).sub(max(dot(normalView, positionViewDirection), 0)), 2.5);
@@ -36,7 +36,7 @@ export async function loadPeople() {
   CLIPS.parents = h.parents; const sit = { at: [0, 0.6, 0], Hips: [-14, 0, 0], Spine2: [-8, 0, 0], Neck: [0, 0, 0], Head: [2, 0, 0], LeftUpLeg: [-78, 8, 4], RightUpLeg: [-78, -8, -4], LeftLeg: [-18, 4, 0], RightLeg: [-18, -4, 0], LeftFoot: [-28, 6, 0], RightFoot: [-28, -6, 0], LeftArm: [-48, 0, -32], RightArm: [-48, 0, 32], LeftForeArm: [-82, -26, -36], RightForeArm: [-82, 26, 36] };
   const up = (a, y) => ({ at: [0, y, 0], LeftArm: [0, 0, 95 + a], LeftForeArm: [-20, 0, 125 + a], RightArm: [0, 0, -95 - a], RightForeArm: [-20, 0, -125 - a], Head: [-8, a, 0], LeftUpLeg: [-4, 0, -4], RightUpLeg: [-4, 0, 4], LeftLeg: [4, 0, -4], RightLeg: [4, 0, 4], LeftFoot: [0, 8, 0], RightFoot: [0, -8, 0] });
   CLIPS.push(pose(B, 'driving', 1, [[0, sit], [1, sit]]), pose(B, 'cheer', 0.9, [[0, up(-14, 0.985)], [0.5, up(16, 1.02)], [1, up(-14, 0.985)]]));
-  await Promise.all(Array.from({ length: CAST }, async (_, i) => { bodies[i] = await load(i); }));
+  await Promise.all(Array.from({ length: CAST + COPS }, async (_, i) => { bodies[i] = await load(i); }));
 }
 // Oyunun içindəki MakeHuman: data yalnız lazım olanda yüklənir
 export async function studio() {
@@ -50,7 +50,7 @@ export async function makeBody(look, old) { // look → bədən; şəkil dəyiş
   const b = pack(m, [m.idx], m.bones, { height: m.height, female: m.female, key, map, own: true, tris: m.idx.length / 3 }, map); if (map === old?.map) { b.mat.dispose(); b.mat = old.mat; } return b;
 }
 export function freeBody(b, next) { b.geos[0].dispose(); if (b.map !== next?.map) { b.map.dispose(); b.mat.dispose(); } }
-export const person = (i) => bodies[i % CAST];
+export const person = (i) => bodies[i % CAST], officer = (i) => bodies[CAST + (i % COPS)];
 const seats = new WeakMap();
 export function sitter(body, t) { // sürücü pozasında donmuş mesh: baş və əllər maşının ölçüsünə görə qoyulur (iki sümüklü IK)
   let m = seats.get(body); if (!m) seats.set(body, (m = new Map())); if (m.has(t.model)) return m.get(t.model);
@@ -70,7 +70,7 @@ export class Human {
     body.bones.forEach(([, p, at], i) => { const q = p < 0 ? [0, 0, 0] : body.bones[p][2]; bones[i].position.set(at[0] - q[0], at[1] - q[1], at[2] - q[2]); if (p >= 0) bones[p].add(bones[i]); inv.push(new THREE.Matrix4().makeTranslation(-at[0], -at[1], -at[2])); });
     const m = new THREE.SkinnedMesh(body.geos[this.level ?? 1], body.mat); m.add(bones[0]); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.root.add(m); m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); this.mesh = m; this.bones = bones; this.mixer = new THREE.AnimationMixer(m); const now = this.name; this.name = ''; this.action = null; if (now) this.play(now, 0);
   }
-  play(name, fade = 0.2) { if (this.name === name) return; this.name = name; const next = this.mixer.clipAction(this.body.clips.find((c) => c.name === name)); next.reset(); if (this.action && fade) { next.fadeIn(fade); this.action.fadeOut(fade); } else this.mixer.stopAllAction(); next.play(); this.action = next; }
+  play(name, fade = 0.2) { if (this.name === name) return; this.name = name; const next = this.mixer.clipAction(this.body.clips.find((c) => c.name === name)); next.reset(); next.setLoop(name === 'die' ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); next.clampWhenFinished = true; if (this.action && fade) { next.fadeIn(fade); this.action.fadeOut(fade); } else this.mixer.stopAllAction(); next.play(); this.action = next; }
   setDetail(l) { if (l !== this.level) { this.level = l; this.mesh.geometry = this.body.geos[l]; this.mesh.castShadow = l > 0; } }
   dispose() { this.mixer.stopAllAction(); this.root.removeFromParent(); this.mesh.skeleton.dispose(); }
 }

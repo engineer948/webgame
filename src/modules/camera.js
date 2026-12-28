@@ -31,7 +31,8 @@ export default {
   late(dt) {
     this.film(); if (this.portrait) return this.pose(dt); if (!document.body.classList.contains('playing')) return this.title(dt); if (this.core.get('input').pressed('cine')) { this.cine = this.cine ? null : { t: 0, i: -1 }; document.body.classList.toggle('cine', !!this.cine); this.core.emit('toast', this.cine ? 'Kino kamera. K: geri' : 'Adi kamera'); if (!this.cine) this.theta = null; } if (this.cine) return this.shoot(dt);
     const { camera } = this.core.get('render'), p = this.core.get('player'), look = this.core.get('input').takeLook(), car = p.vehicle;
-    if (look.x || look.y) { this.idle = 0; this.yaw -= look.x * 0.0028; this.pitch = Math.max(-0.12, Math.min(1.3, this.pitch + look.y * 0.0024)); } else this.idle += dt;
+    const gun = !car && this.core.has('weapons') && this.core.get('weapons'), aim = gun ? gun.aim : 0, slow = gun && gun.zoomed ? 0.6 : 1;
+    if (look.x || look.y) { this.idle = 0; this.yaw -= look.x * 0.0028 * slow; this.pitch = Math.max(-0.12 - aim * 0.6, Math.min(1.3, this.pitch + look.y * 0.0024 * slow)); } else this.idle += dt;
     this.zoom = Math.max(0.55, Math.min(2.6, this.zoom + look.zoom * 0.12));
     if (this.core.get('input').pressed('view')) this.zoom = this.zoom > 1.5 ? 0.6 : this.zoom + 0.6;
     if (this.theta === null) { this.theta = 0; this.yaw = p.heading; this.pitch = 0.2; }
@@ -39,12 +40,13 @@ export default {
       const h = p.heading, d = Math.atan2(Math.sin(h - this.yaw), Math.cos(h - this.yaw)); this.yaw += d * Math.min(1, dt * 3.2); this.pitch += (0.2 - this.pitch) * Math.min(1, dt * 2);
     }
     const fast = car ? Math.min(1, Math.abs(car.speed) / 40) : 0;
-    this.want = (car ? 7.6 + fast * 2 : 4.6) * this.zoom; this.t.set(p.pos.x, p.pos.y + (car ? 1.1 : 1.6), p.pos.z);
+    if (!aim && this.pitch < -0.12) this.pitch += (-0.12 - this.pitch) * Math.min(1, dt * 5);
+    this.want = (car ? 7.6 + fast * 2 : 4.6 * this.zoom * (1 - aim) + aim * (gun.zoomed ? 1.7 : 2.6)) * (car ? this.zoom : 1); const sx = aim * 0.52; this.t.set(p.pos.x - Math.cos(this.yaw) * sx, p.pos.y + (car ? 1.1 : 1.6), p.pos.z + Math.sin(this.yaw) * sx);
     const c = Math.cos(this.pitch), dir = new THREE.Vector3(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c), end = this.t.clone().addScaledVector(dir, this.want);
     const hit = this.core.get('city').ray(this.t, end), free = hit < 1 ? Math.max(0.6, this.want * hit - 0.4) : this.want;
     this.dist = free < this.dist ? free : this.dist + (free - this.dist) * Math.min(1, dt * 5);
-    camera.position.copy(this.t).addScaledVector(dir, this.dist); camera.position.y = Math.max(this.core.get('city').height(camera.position.x, camera.position.z) + 0.6, camera.position.y);
+    camera.position.copy(this.t).addScaledVector(dir, this.dist); camera.position.y = Math.max(this.core.get('city').height(camera.position.x, camera.position.z) + (aim > 0.3 ? 0.25 : 0.6), camera.position.y);
     if (this.shake > 0.01) { camera.position.x += (Math.random() - 0.5) * this.shake; camera.position.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.exp(-dt * 7); }
-    camera.lookAt(this.t); const fov = 62 + fast * 16; if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
+    camera.lookAt(this.t); const fov = 62 + fast * 16 - (gun && gun.zoomed ? 18 : 0); if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * (gun ? 10 : 4)); camera.updateProjectionMatrix(); }
   },
 };

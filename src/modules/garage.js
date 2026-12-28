@@ -11,7 +11,7 @@ export default {
     SALE.forEach(([type, color, price], i) => { const [x, z] = this.lot.at(-17.5 + i * 5, this.lot.gap + this.lot.D - 4), m = buildCar(type, color); city.place(m.group, x, z, this.lot.face + 0.35, RIDE); core.get('render').scene.add(m.group); const b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(new CANNON.Vec3(0.95, 0.7, 2.2)) }); b.position.copy(m.group.position); b.quaternion.copy(m.group.quaternion); world.addBody(b); this.cars.push({ ...m, x, z, price, heading: this.lot.face + 0.35 }); });
     return this;
   },
-  get markers() { const p = this.core.get('player').pos; return [{ x: this.lot.x, z: this.lot.z, c: '#2fbf71', soft: dist(p, this.lot) > 900 }]; },
+  get markers() { const p = this.core.get('player').pos; return [{ x: this.lot.x, z: this.lot.z, c: '#2fbf71', label: 'Avtosalon', soft: dist(p, this.lot) > 900 }]; },
   tune(v) { const k = this.own?.level ?? 0; v.spec.power *= 1 + k * 0.14; v.spec.top *= 1 + k * 0.05; v.mine = true; },
   save() { localStorage.setItem('car', JSON.stringify(this.own)); },
   bring(x, z, heading) { const V = this.core.get('vehicles'), old = V.list.find((v) => v.mine); if (old && old !== this.core.get('player').vehicle) V.remove(old); const v = V.spawn(x, z, heading, this.own); v.keep = true; this.tune(v); return v; },

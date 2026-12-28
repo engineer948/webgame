@@ -5,10 +5,10 @@ const LINES = ['Ay bala, yavaş!', 'Kor olmusan?', 'Bu nə sürməkdi?!', 'Nömr
 export default {
   id: 'people', optional: true,
   requires: ['player', 'city', 'render', 'vehicles'],
-  init(core) { this.core = core; this.list = []; this.pool = []; this.near = []; this.filled = false; this.wait = 0; this.frame = 0; on(['people'], () => { this.max = [6, 12, 20][gfx.people]; this.scan = 0; }, true); this.scan = 0; this.quiet = 0; return this; },
+  init(core) { this.core = core; this.list = []; this.pool = []; this.near = []; this.filled = false; this.wait = 0; this.frame = 0; on(['people'], () => { this.max = [6, 12, 20][gfx.people]; this.scan = 0; }, true); this.scan = 0; this.quiet = 0; core.on('shot', (s) => { for (const n of this.list) { const dx = n.x - s.x, dz = n.z - s.z, d = Math.hypot(dx, dz) || 1; if (n.dead || d > 45) continue; const a = (Math.random() - 0.5) * 0.9, c = Math.cos(a), q = Math.sin(a); n.vx = ((dx * c - dz * q) / d) * 5.6; n.vz = ((dx * q + dz * c) / d) * 5.6; n.scare = 5 + Math.random() * 3; } }); return this; },
   add(path) {
     const used = Array(12).fill(0); for (const n of this.list) used[n.who]++; let who = 1 + Math.floor(Math.random() * 11); for (let i = 1; i < 12; i++) if (used[i] < used[who]) who = i; // eyni adam yan-yana təkrarlanmasın
-    const at = this.pool.findIndex((o) => o.who === who), n = at < 0 ? new Human(this.core.get('render').scene, who) : this.pool.splice(at, 1)[0]; if (at >= 0) this.core.get('render').scene.add(n.root); n.who = who; n.lag = 0; Object.assign(n, { path: path.pts, i: 1, dir: 1, speed: 1.15 + Math.random() * 0.6, scare: 0, x: path.pts[0][0], z: path.pts[0][1], vx: 0, vz: 0 });
+    const at = this.pool.findIndex((o) => o.who === who), n = at < 0 ? new Human(this.core.get('render').scene, who) : this.pool.splice(at, 1)[0]; if (at >= 0) this.core.get('render').scene.add(n.root); n.who = who; n.lag = 0; Object.assign(n, { path: path.pts, i: 1, dir: 1, speed: 1.15 + Math.random() * 0.6, scare: 0, dead: 0, hp: 60, x: path.pts[0][0], z: path.pts[0][1], vx: 0, vz: 0 });
     n.play('walk'); this.list.push(n);
   },
   drop(n) { if (this.pool.length < 12) { n.root.removeFromParent(); this.pool.push(n); } else n.dispose(); }, // gedən adam sonra təkrar işlənir
@@ -25,7 +25,8 @@ export default {
       if (this.filled) this.add(any()); else { this.filled = true; for (let i = this.list.length; i < this.max; i++) this.add(any()); }
     }
     this.frame++; let k = 0;
-    for (const n of this.list) {
+    for (const n of [...this.list]) {
+      if (n.dead) { n.mixer.update(dt); if ((n.dead -= dt) <= 0) { this.list.splice(this.list.indexOf(n), 1); this.drop(n); } continue; }
       if (car && Math.abs(car.speed) > 5) {
         const b = car.body, dx = n.x - b.position.x, dz = n.z - b.position.z, d = Math.hypot(dx, dz);
         if (d < 11 && (dx * b.velocity.x + dz * b.velocity.z > 0 || d < 3.5)) { // maşının yolundan yana tullanır

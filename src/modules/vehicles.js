@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Spring } from '../core/spring.js';
 import { TYPES, RIDE, buildCar, wheelSpots, setLights, loadCars } from '../lib/carModel.js';
-const MASS = 1100, GEARS = { R: -11, 0: 0, 1: 9, 2: 17, 3: 26, 4: 35, 5: 46 }, ACCEL = [0, 7.5, 5.8, 4.4, 3.4, 2.7], REST = 0.34, MAX = 12;
+const MASS = 1100, GEARS = { R: -11, 0: 0, 1: 9, 2: 17, 3: 26, 4: 35, 5: 46 }, ACCEL = [0, 7.5, 5.8, 4.4, 3.4, 2.7], REST = 0.34, MAX = 12, STOP = 72; // STOP: ayaq əyləci, 100 km/saatdan təxminən 30 m
 export const PAINT = [0xf4f4f2, 0xf4f4f2, 0xc8372f, 0x2f5fb8, 0x22242a, 0x22242a, 0xe0b52e, 0x3f8a5a, 0xa9aeb4, 0x6b2f7d];
 export const TRAFFIC = ['classic', 'sedan', 'sedan', 'hatch', 'hatch', 'hatch', 'suv', 'tuner', 'coupe', 'cab', 'cab'];
 const n = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q0 = new THREE.Quaternion(), qh = new THREE.Quaternion(), qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
@@ -38,10 +38,10 @@ export default {
       city.normal(r.hitPointWorld.x, r.hitPointWorld.z, r.hitNormalWorld); r.distance = k * a.distanceTo(b); r.body = floor; r.hasHit = true;
     } };
     const m = this.model(type, color); scene.add(m.group);
-    const v = { ...m, slot, floor, body, ray, spots, spec: { ...t }, steer: new Spring(60, 10, 0.6), gear: 1, shift: 0, speed: 0, heading, rpm: 800, control: { throttle: 0, steer: 0, brake: false }, flipped: 0, hitAt: 0, wheelsDown: 0, drift: false, spin: 0 };
+    const v = { ...m, slot, floor, body, ray, spots, spec: { ...t }, steer: new Spring(60, 10, 0.6), gear: 1, shift: 0, speed: 0, heading, rpm: 800, control: { throttle: 0, steer: 0, brake: false }, hp: 100, flipped: 0, hitAt: 0, wheelsDown: 0, drift: false, spin: 0 };
     body.addEventListener('collide', (e) => {
       if (e.body === floor) return; const force = Math.abs(e.contact.getImpactVelocityAlongNormal());
-      if (force > 3 && this.core.time - v.hitAt > 0.25) { v.hitAt = this.core.time; this.core.emit('crash', { vehicle: v, force, other: e.body }); }
+      if (force > 3 && this.core.time - v.hitAt > 0.25) { v.hitAt = this.core.time; if (force > 7) v.hp = Math.max(0, v.hp - (force - 7) * 2.2); this.core.emit('crash', { vehicle: v, force, other: e.body }); }
     });
     body.owner = v; this.list.push(v); return v;
   },
@@ -50,7 +50,7 @@ export default {
   teleport(v, x, z, heading) {
     const b = v.body, city = this.core.get('city'); city.normal(x, z, n); b.position.set(x, city.height(x, z) + RIDE + 0.1, z);
     b.quaternion.copy(q0.setFromUnitVectors(up, n).multiply(qh.setFromAxisAngle(up, heading))); b.velocity.setZero(); b.angularVelocity.setZero();
-    v.gear = 1; v.speed = 0; v.heading = heading; this.layFloor(v.floor, b.position);
+    v.gear = 1; v.speed = 0; v.heading = heading; v.out = null; this.layFloor(v.floor, b.position);
   },
 
   layFloor(floor, p) { // müstəvini maşının altındakı yoxuşa uyğunlaşdırır
@@ -64,26 +64,27 @@ export default {
   },
 
   fixed(dt) {
-    for (const v of this.list) {
+    const city = this.core.get('city'); for (const v of this.list) {
       const mine = v === this.driven || !!v.ai, c = mine ? v.control : { throttle: 0, steer: 0, brake: false }, b = v.body, q = b.quaternion;
       const fx = 2 * (q.x * q.z + q.w * q.y), fy = 2 * (q.y * q.z - q.w * q.x), fz = 1 - 2 * (q.x * q.x + q.y * q.y), upY = 1 - 2 * (q.x * q.x + q.z * q.z);
       v.speed = b.velocity.x * fx + b.velocity.y * fy + b.velocity.z * fz; v.heading = Math.atan2(fx, fz); v.wheelsDown = v.ray.wheelInfos.filter((w) => w.isInContact).length;
+      if (city.within(b.position.x, b.position.z)) { if (v.out) { b.position.x = v.out.x; b.position.z = v.out.z; b.position.y = Math.max(b.position.y, city.height(v.out.x, v.out.z) + RIDE); b.velocity.x *= -0.15; b.velocity.z *= -0.15; } } else (v.out ??= {}, v.out.x = b.position.x, v.out.z = b.position.z); // divardan keçən maşın geri qaytarılır
       this.layFloor(v.floor, b.position);
       const top = GEARS[v.gear] * v.spec.top, low = GEARS[v.gear - 1] * v.spec.top;
-      let force = 0, brake = mine ? 0.6 : 40;
+      let force = 0, brake = mine ? 2.4 : 60;
       if (v.shift > 0) v.shift -= dt;
-      else if (c.throttle < -0.05) { if (v.speed > 1.5) brake = 34 * -c.throttle; else { v.gear = 1; force = -6.5 * MASS * Math.max(0, 1 - v.speed / GEARS.R) * -c.throttle; } }
+      else if (c.throttle < -0.05) { if (v.speed > 1.5) brake = STOP * -c.throttle; else { v.gear = 1; force = -6.5 * MASS * Math.max(0, 1 - v.speed / GEARS.R) * -c.throttle; } }
       else {
         const power = (top - v.speed) / (top - low);
         if (power < 0.1 && v.gear < 5) { v.gear++; v.shift = 0.15; } else if (v.gear > 1 && power > 1.2) { v.gear--; v.shift = 0.1; }
-        else if (c.throttle > 0.05) { if (v.speed < -1) brake = 34; else force = ACCEL[v.gear] * v.spec.power * MASS * Math.min(1, Math.max(0, power + 0.35)) * c.throttle; }
+        else if (c.throttle > 0.05) { if (v.speed < -1) brake = STOP; else force = ACCEL[v.gear] * v.spec.power * (v.hp < 35 ? 0.45 : 1) * MASS * Math.min(1, Math.max(0, power + 0.35)) * c.throttle; }
       }
-      if (mine && Math.abs(c.throttle) < 0.05 && v.speed < 1 && !v.drift) brake = 34; // yoxuşda geri yuvarlanmasın
+      if (mine && Math.abs(c.throttle) < 0.05 && v.speed < 1 && !v.drift) brake = STOP; // yoxuşda geri yuvarlanmasın
       v.braking = mine && (c.throttle < -0.05 || c.brake) && v.speed > 0.5;
       v.steer.target = (-c.steer * 0.62) / (1 + Math.abs(v.speed) * 0.075); v.steer.simulate(dt);
       v.spots.forEach((w, i) => {
         if (w.front) v.ray.setSteeringValue(v.steer.position, i);
-        v.ray.applyEngineForce(-force / 4, i); v.ray.setBrake(c.brake && !w.front ? 45 : brake, i); v.ray.wheelInfos[i].frictionSlip = 1.9;
+        v.ray.applyEngineForce(-force / 4, i); v.ray.setBrake(c.brake ? (w.front ? (v.drift || Math.abs(c.steer) > 0.3 ? brake : 40) : 75) : brake, i); v.ray.wheelInfos[i].frictionSlip = c.throttle < -0.05 && v.speed > 1.5 ? 2.6 : 1.9;
       });
       v.flipped = upY < 0.35 && b.velocity.length() < 2 ? v.flipped + dt : 0;
       if (v.flipped > 1.2) { b.position.y += 1; b.quaternion.setFromEuler(0, v.heading, 0); b.angularVelocity.setZero(); v.flipped = 0; }

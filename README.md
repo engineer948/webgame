@@ -28,6 +28,7 @@ GitHub Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.
 - `src/lib/`: `facade.js` (bina tipləri, pəncərələr, vitrinlər), `textures.js` (su, yarpaq), `shape.js` (hamar səthlər), `human.js` (adamlar). Daş, suvaq və asfalt fotoları `assets/tex/`-dədir.
 - `src/modules/landmarks.js`: məşhur binalar (Qız Qalası, qala divarları, Hökumət Evi, Alov Qüllələri, İsmailiyyə, Filarmoniya, Xalça Muzeyi, Crescent). Hissələr (`bay`, `column`, `mould`) `src/lib/build.js`-dədir. `tools/overture.py`: çatışmayan binaları xəritəyə əlavə edir.
 - `src/lib/parts.js`: adi binaların 3D hissələri (eyvan, sütun, qapaq, giriş, lövhə), hər birinin yaxın və uzaq forması var; `detail.js` yerləşdirir. `tools/textures.py`: divar teksturalarını (rəng, normal, relyef, AO) yığır.
+- `src/modules/weapons.js`, `health.js`, `places.js`: silahlar, can, xəritədəki yerlər (dükan, klinika, usta, taksi dayanacağı). Yerlər və polis uydurmadır, real ünvan göstərmir. `src/lib/guns.js` silah modellərini kodla qurur, `src/lib/hold.js` qolları silaha aparır (IK).
 - `src/modules/pilot.js`: marşrut tapan və maşın sürən ortaq sürücü (rəqiblər və polis). `race.js`, `police.js`, `taxi.js`, `garage.js`, `stunts.js`, `money.js`: oyun mexanikaları. `src/modules/detail.js`: yaxın plan detalları və LOD (maşın və adamların 3 səviyyəsi var).
 - `assets/map/`: xəritə və relyef. `vendor/`: dəyişdirilməmiş kitabxanalar.
 

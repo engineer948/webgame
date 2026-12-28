@@ -11,6 +11,8 @@ export default {
     core.on('crash', ({ vehicle, force }) => { const p = core.get('player').pos, d = Math.hypot(vehicle.body.position.x - p.x, vehicle.body.position.z - p.z); this.noise(0.35, 900, Math.min(0.7, force * 0.05) / (1 + d * 0.1)); this.tone(70, 0.2, 0.3 / (1 + d * 0.1), 'sine'); });
     core.on('money', (n) => { if (n > 0) { this.tone(880, 0.08, 0.06, 'triangle'); setTimeout(() => this.tone(1320, 0.14, 0.06, 'triangle'), 80); } }); core.on('count', (n) => this.tone(n ? 440 : 880, n ? 0.18 : 0.5, 0.12, 'triangle')); core.on('splash', () => this.noise(0.9, 1800, 0.35));
     core.on('honk', (c) => { const p = core.get('player').pos; this.horn(0.16 / (1 + Math.hypot(c.x - p.x, c.z - p.z) * 0.06)); });
+    core.on('shot', (s) => { const p = core.get('player').pos, d = Math.hypot(s.x - p.x, s.z - p.z), g = 1 / (1 + d * 0.045), big = s.spec.pel ? 1.5 : s.spec.two ? 1.05 : 0.85; this.noise(0.07, 7000, 0.5 * g * big); this.noise(0.32 * big, 1300, 0.42 * g * big); this.tone(95, 0.09, 0.4 * g * big, 'sine'); });
+    core.on('click', () => this.noise(0.03, 3500, 0.18)); core.on('reload', () => { this.noise(0.04, 2600, 0.25); setTimeout(() => this.noise(0.05, 1800, 0.3), 420); setTimeout(() => this.noise(0.04, 3400, 0.3), 850); }); core.on('swing', () => this.noise(0.12, 700, 0.2)); core.on('hit', () => this.tone(1400, 0.03, 0.05, 'triangle')); core.on('hurt', (n) => this.noise(0.12, 420, Math.min(0.6, 0.25 + n * 0.01)));
     core.on('enter', () => this.noise(0.09, 500, 0.4)); core.on('exit', () => this.noise(0.09, 500, 0.4));
     return { toggle: () => { this.muted = !this.muted; if (this.out) this.out.gain.value = this.muted ? 0 : 0.8; return this.muted; } };
   },

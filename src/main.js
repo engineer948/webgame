@@ -4,7 +4,7 @@ import { warm } from './lib/warm.js';
 const $ = (id) => document.getElementById(id), core = new Core();
 modules.forEach((m) => core.use(m));
 // Ən sonda: kamera, kadr və bir kadrlıq düymələrin sıfırlanması
-core.use({ id: 'frame', requires: modules.map((m) => m.id), init() {}, update(dt) { core.get('camera').late(dt); core.get('render').draw(); core.get('input').endFrame(); } });
+core.use({ id: 'frame', requires: modules.map((m) => m.id), init() {}, update(dt) { if (core.has('weapons')) core.get('weapons').pose(); core.get('camera').late(dt); core.get('render').draw(); core.get('input').endFrame(); } });
 await Promise.all(['700', '800'].map((w) => document.fonts.load(`${w} 40px "Saira Extra Condensed"`, 'Əşığ').catch(() => {}))); // lövhələr bu şriftlə çəkilir
 const NAMES = { city: 'Bakı qurulur', landmarks: 'Qız Qalası tikilir', vehicles: 'Maşınlar gətirilir', player: 'Personaj hazırlanır', traffic: 'Tıxac yaradılır' };
 try {

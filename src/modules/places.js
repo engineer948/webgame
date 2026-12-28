@@ -1,0 +1,42 @@
+// Xəritədəki yerlər: silah dükanı, klinika, taksi dayanacağı, usta. Hamısı uydurmadır: binasız səkidə köşk kimi qurulur,
+// real müəssisə göstərmir. Polis bölməsi bilərəkdən yoxdur.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { still } from '../lib/still.js';
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), W = 6.4, D = 3.4, H = 3;
+export const KINDS = { gun: { name: 'Silah dükanı', color: '#e2321f', wall: 0x3a3532, mark: 'S' }, clinic: { name: 'Klinika', color: '#19a08c', wall: 0xe9ece8, mark: '+' }, taxi: { name: 'Taksi dayanacağı', color: '#e0a800', wall: 0x4b1f63, mark: 'T' }, repair: { name: 'Usta', color: '#2f6fd0', wall: 0x6d7a80, mark: 'U' } };
+const PLAN = [['gun', 831, -400], ['taxi', 760, -560], ['clinic', 950, -640], ['repair', 1010, -430], ['gun', -120, -420], ['clinic', -420, -330], ['taxi', 60, -330], ['repair', -620, -120], ['clinic', -900, 380], ['taxi', -820, 520], ['gun', 1750, -900], ['taxi', 1600, -760], ['clinic', 300, 300], ['repair', 420, 420]];
+export default {
+  id: 'places', optional: true,
+  requires: ['city', 'landmarks', 'render', 'player', 'money', 'input', 'vehicles'],
+  init(core) {
+    this.core = core; this.list = []; this.hint = ''; const { scene } = core.get('render'); this.glow = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe2b0, emissiveIntensity: 0.25, roughness: 0.4 }); this.signs = [];
+    const mats = { wall: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }), glass: new THREE.MeshStandardMaterial({ color: 0x1b2a33, roughness: 0.08, metalness: 0.7 }) };
+    for (const [kind, x, z] of PLAN) { const p = this.find(x, z); if (p) this.build(scene, mats, Object.assign(p, { kind, ...KINDS[kind] })); } return this;
+  },
+  find(ax, az) { // yolun sağ səkisində, binadan, ağacdan və başqa yoldan aralı düz yer
+    const city = this.core.get('city'), spots = []; for (const e of city.edges) { if (e.cls === 'service' || e.len < 24) continue; for (let i = 1; i < e.pts.length; i++) { const [x0, z0] = e.pts[i - 1], [x1, z1] = e.pts[i], l = Math.hypot(x1 - x0, z1 - z0); if (l < 14 || Math.hypot(x0 - ax, z0 - az) > 420) continue; const dx = (x1 - x0) / l, dz = (z1 - z0) / l; for (let s = 7; s < l - 7; s += 6) for (const k of [1, -1]) { const q = (e.w / 2 + 2.6 + D / 2) * k, x = x0 + dx * s - dz * q, z = z0 + dz * s + dx * q; spots.push({ x, z, nx: dz * k, nz: -dx * k, tx: dx, tz: dz, d: Math.hypot(x - ax, z - az), fx: x + dz * k * (D / 2 + 1.6), fz: z - dx * k * (D / 2 + 1.6), rx: x0 + dx * s, rz: z0 + dz * s, h: Math.atan2(dx, dz) }); } } }
+    for (const p of spots.sort((a, b) => a.d - b.d)) { if (this.list.some((o) => dist(o, p) < 130) || city.blocked(p.x, p.z, 4.6) || city.within(p.x, p.z) || !city.onLand(p.x, p.z) || city.lots.some((l) => dist(l, p) < 32) || city.ramps.some((r) => dist(r, p) < 14)) continue;
+      const hs = [-1, 1].flatMap((u) => [-1, 1].map((v) => city.height(p.x + p.tx * u * W / 2 + p.nx * v * D / 2, p.z + p.tz * u * W / 2 + p.nz * v * D / 2))), lo = Math.min(...hs), hi = Math.max(...hs); if (hi - lo > 0.55) continue; if (city.trees.some((t) => dist(t, p) < 5) || city.lampItems.some((t) => dist(t, p) < 4.4) || city.nearEdge(p.x, p.z, D / 2 + 1)) continue; p.y = hi; p.lo = lo; p.a = Math.atan2(p.nx, p.nz); return p; }
+    return null;
+  },
+  build(scene, mats, p) {
+    const col = (g, hex) => { g = g.toNonIndexed(); g.deleteAttribute('uv'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }, B = (w, h, d, x, y, z, hex) => col(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex), base = p.y - p.lo + 0.3, dark = 0x25282b, trim = new THREE.Color(p.color).getHex();
+    const parts = [B(W + 0.3, base + 0.12, D + 0.5, 0, 0.12 - (base + 0.12) / 2, 0.1, 0x8f8a80), B(W, H, 0.14, 0, H / 2 + 0.1, -D / 2, p.wall), B(0.14, H, D, -W / 2, H / 2 + 0.1, 0, p.wall), B(0.14, H, D, W / 2, H / 2 + 0.1, 0, p.wall), B(W + 0.7, 0.16, D + 1.5, 0, H + 0.18, 0.45, dark), B(W + 0.74, 0.07, D + 1.54, 0, H + 0.06, 0.45, trim), B(W, 0.75, 0.16, 0, 0.47, D / 2, p.wall), B(W, 0.06, 0.24, 0, 0.87, D / 2 + 0.02, dark), B(W, 0.3, 0.16, 0, H - 0.02, D / 2, p.wall)];
+    for (let i = 0; i <= 4; i++) parts.push(B(0.08, H - 0.8, 0.1, -W / 2 + (W * i) / 4, 1.9, D / 2 + 0.02, dark)); parts.push(B(1.1, 2.35, 0.08, W / 2 - 0.86, 1.25, D / 2 + 0.05, trim), B(0.05, 0.4, 0.08, W / 2 - 1.28, 1.2, D / 2 + 0.12, 0xd8dadb)); for (const s of [-1, 1]) parts.push(col(new THREE.CylinderGeometry(0.05, 0.05, H, 14).translate(s * (W / 2 + 0.15), H / 2, D / 2 + 1.05), dark)); parts.push(B(0.9, 0.6, 0.7, -1.4, H + 0.55, -0.6, 0xc6c9c8), col(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 24).rotateX(Math.PI / 2).translate(-1.4, H + 0.55, -0.24), dark));
+    const put = (o) => { o.position.set(p.x, p.y, p.z); o.rotation.y = p.a; o.castShadow = o.receiveShadow = true; scene.add(still(o)); return o; }; put(new THREE.Mesh(mergeGeometries(parts), mats.wall)); put(new THREE.Mesh(mergeGeometries([new THREE.BoxGeometry(W - 0.1, H - 0.95, 0.04).translate(0, 1.87, D / 2)]), mats.glass));
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.fillStyle = p.color; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#fff'; g.font = '800 128px "Saira Extra Condensed"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.name, 512, 88); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.15, roughness: 0.5 }); this.signs.push(m); const s = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.8, 0.12).translate(0, H + 0.68, D / 2 + 0.95), m); const uv = s.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) if (i < 16 || i > 19) uv.setXY(i, 0.01, 0.05); put(s);
+    const k = (u, v) => [p.x + p.tx * u * W / 2 + p.nx * v * D / 2, p.z + p.tz * u * W / 2 + p.nz * v * D / 2], q = [k(-1, -1), k(1, -1), k(1, 1), k(-1, 1)]; q.forEach((a, i) => this.core.get('city').addWall(...a, ...q[(i + 1) % 4], p.y + H)); this.list.push(p);
+  },
+  nearest(kind, at) { let b = null, d = 1e9; for (const p of this.list) if (p.kind === kind && dist(p, at) < d) { d = dist(p, at); b = p; } return b ?? this.core.get('city').lots.map((l) => ({ ...l, fx: l.x, fz: l.z, a: 0 }))[0]; },
+  get markers() { const at = this.core.get('player').pos; return this.list.map((p) => ({ x: p.x, z: p.z, c: p.color, mark: p.mark, label: p.name, soft: dist(p, at) > 260, pin: false })); },
+  update(dt) {
+    if ((this.t = (this.t ?? 0) - dt) < 0) { this.t = 0.5; const n = this.core.get('sky').night; for (const m of this.signs) m.emissiveIntensity = 0.12 + n * 1.1; }
+    const pl = this.core.get('player'), car = pl.vehicle, input = this.core.get('input'), money = this.core.get('money'), say = (t) => this.core.emit('toast', t); this.hint = ''; this.at = null; if (pl.dead) return;
+    const p = this.list.find((o) => Math.hypot(o.fx - pl.pos.x, o.fz - pl.pos.z) < (car ? 8 : 3.4)); if (!p) return; this.at = p;
+    if (p.kind === 'clinic' && this.core.has('health')) { const h = this.core.get('health'); if (car) this.hint = 'Müalicə üçün düş (F)'; else if (h.hp > 99) this.hint = 'Sağlamsan'; else { this.hint = 'B: müalicə, 30 ₼'; if (input.pressed('buy')) { if (money.pay(30, 'müalicə')) { h.heal(); say('Sağaldın'); } else say('Pulun çatmır'); } } }
+    if (p.kind === 'repair') { if (!car) this.hint = 'Usta: maşınla gəl'; else if (car.hp > 99) this.hint = 'Maşın saz vəziyyətdədir'; else { this.hint = `B: maşını düzəlt, 40 ₼ (vəziyyəti ${Math.round(car.hp)}%)`; if (input.pressed('buy')) { if (money.pay(40, 'təmir')) { car.hp = 100; say('Maşın düzəldi'); } else say('Pulun çatmır'); } } }
+    if (p.kind === 'taxi') { if (car) this.hint = 'T: taksi növbəsi'; else { this.hint = 'B: növbə üçün taksi götür'; if (input.pressed('buy')) { const V = this.core.get('vehicles'), r = this.core.get('city').nearestRoad(p.fx, p.fz); if (V.nearest(r, 5)) say('Taksi artıq yoldadır'); else { V.spawn(r.x + Math.sin(r.heading + Math.PI / 2) * -1.6, r.z + Math.cos(r.heading + Math.PI / 2) * -1.6, r.heading, { type: 'cab', color: 0x4b1f63 }); say('Taksi hazırdır. Min və T bas'); } } } }
+  },
+};
