@@ -26,6 +26,7 @@ GitHub Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.
 - `src/modules/`: hər mexanika bir fayl. Siyahı `index.js`-dədir.
 - `src/lib/carModel.js`: maşın modelləri, `TYPES`-a sətir əlavə etməklə yeni maşın yaranır.
 - `src/lib/`: `facade.js` (bina tipləri, pəncərələr, vitrinlər), `textures.js` (su, yarpaq), `shape.js` (hamar səthlər), `human.js` (adamlar). Daş, suvaq və asfalt fotoları `assets/tex/`-dədir.
+- `src/modules/landmarks.js`: məşhur binalar (Qız Qalası, qala divarları, Hökumət Evi, Alov Qüllələri, İsmailiyyə, Filarmoniya, Xalça Muzeyi, Crescent). Hissələr (`bay`, `column`, `mould`) `src/lib/build.js`-dədir. `tools/overture.py`: çatışmayan binaları xəritəyə əlavə edir.
 - `src/modules/pilot.js`: marşrut tapan və maşın sürən ortaq sürücü (rəqiblər və polis). `race.js`, `police.js`, `taxi.js`, `garage.js`, `stunts.js`, `money.js`: oyun mexanikaları. `src/modules/detail.js`: yaxın plan detalları və LOD (maşın və adamların 3 səviyyəsi var).
 - `assets/map/`: xəritə və relyef. `vendor/`: dəyişdirilməmiş kitabxanalar.
 

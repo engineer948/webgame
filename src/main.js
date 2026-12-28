@@ -6,7 +6,7 @@ modules.forEach((m) => core.use(m));
 // Ən sonda: kamera, kadr və bir kadrlıq düymələrin sıfırlanması
 core.use({ id: 'frame', requires: modules.map((m) => m.id), init() {}, update(dt) { core.get('camera').late(dt); core.get('render').draw(); core.get('input').endFrame(); } });
 await Promise.all(['700', '800'].map((w) => document.fonts.load(`${w} 40px "Saira Extra Condensed"`, 'Əşığ').catch(() => {}))); // lövhələr bu şriftlə çəkilir
-const NAMES = { city: 'Bakı qurulur', vehicles: 'Maşınlar gətirilir', player: 'Personaj hazırlanır', traffic: 'Tıxac yaradılır' };
+const NAMES = { city: 'Bakı qurulur', landmarks: 'Qız Qalası tikilir', vehicles: 'Maşınlar gətirilir', player: 'Personaj hazırlanır', traffic: 'Tıxac yaradılır' };
 try {
   await core.init((p, id) => { $('bar').style.width = p * 100 + '%'; if (NAMES[id]) $('status').textContent = NAMES[id]; });
   $('status').textContent = 'Qrafika hazırlanır'; await new Promise((r) => setTimeout(r, 30)); if (!location.search.includes('cold')) await warm(core).catch((e) => console.warn('Hazırlıq alınmadı', e));

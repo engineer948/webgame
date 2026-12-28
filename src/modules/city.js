@@ -17,7 +17,8 @@ const PAINT = [[0xe9dfc9, 0xdfd0b2, 0xeee8da, 0xd6c8a9, 0xe2dbcc, 0xcdc3b0, 0xea
 const ROOF = [0x8d877c, 0x6f6b66, 0xa39a8a, 0x7b7670];
 const GLASS = [0x9fb4c0, 0xa9bcc4, 0xb9c4c8];
 const ROAD = 60, CHUNK = 320, CELL = 40;
-const FLAMES = new Set([253081850, 253082095, 253081914]);
+// Öz modeli olan binalar: landmarks.js qurur. Divar toqquşması buradan gəlir
+const MARKS = new Set([253081850, 253082095, 253081914, 152809510, 153876715, 253082269, 901738189]);
 
 const UP = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(), Q = new THREE.Quaternion();
 
@@ -120,12 +121,11 @@ export default {
     // --- binalar və divar şəbəkəsi
     this.buildings = []; this.tops = []; this.bal = []; this.facades = []; this.cells = new Map();
     const addCell = (x, z, s) => { const k = Math.floor(x / CELL) + '|' + Math.floor(z / CELL); let c = this.cells.get(k); if (!c) this.cells.set(k, (c = new Set())); c.add(s); };
-    const flameRings = [];
+    this.marks = new Map(); this.addCell = addCell;
     for (const [id, h10, m10, , rings] of d.buildings) {
       const rs = rings.map(ring), out = rs[0], [x, z] = out[0], g0 = Math.min(...out.map((p) => H(...p))), min = m10 * S + g0 - (m10 ? 0 : 1), h = Math.max(3, h10 * S) + g0;
       const tall = h10 * S, kind = tall > 45 ? 2 : tall > 26 ? (id % 5 < 3 ? 1 : 4) : tall < 8.6 ? 3 : id % 6 === 0 ? 1 : id % 9 === 1 ? 4 : 0, seed = (id * 0.61803398875) % 1, tone = kind === 2 ? GLASS : PAINT[kind], c = col(tone[id % tone.length]), roof = col(ROOF[id % ROOF.length]);
-      const flame = FLAMES.has(id);
-      if (flame) flameRings.push({ ring: out, h: h - g0, g: g0 });
+      if (MARKS.has(id)) this.marks.set(id, { ring: out, h: h - g0, g: g0 });
       else {
         const ch = chunk(x, z);
         const lo = Math.max(...out.map((p) => H(...p))), hasShop = !m10 && h10 > 85 && kind !== 2 && id % 5 < 3, base = lo + 4.45, trim = c.clone().lerp(col(0xffffff), 0.2), split = hasShop && base < h - 3, ref = m10 ? min : Math.min(lo + 0.1, Math.max(g0, h - Math.max(2.95, (h - g0) * 0.6)));
@@ -195,7 +195,7 @@ export default {
     const n1 = texture(wn, wu.add(vec2(this.time.mul(0.018), this.time.mul(0.011)))).rgb, n2 = texture(wn, wu.mul(2.7).sub(vec2(this.time.mul(0.03), this.time.mul(0.014)))).rgb; seaMat.normalNode = normalMap(n1.add(n2).mul(0.5), vec2(0.55));
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000, 40, 40).rotateX(-Math.PI / 2), seaMat); sea.position.y = -1.6; sea.receiveShadow = true; scene.add(sea);
 
-    this.flames(scene, flameRings); this.plants(scene, greens, 3600); this.lamps(scene, lamps); this.balconies(); this.shopLights(); this.details(scene);
+    this.flames(); this.plants(scene, greens, 3600); this.lamps(scene, lamps); this.balconies(); this.shopLights(); this.details(scene);
     this.drawMap();
     this.active = new Map(); this.timer = 0;
     return this;
@@ -269,24 +269,19 @@ export default {
     }
   },
 
-  // Alov Qüllələri: real bünövrə yuxarı qalxdıqca yığılıb alov formasını alır
-  flames(scene, list) {
+  // Alov Qüllələrinin şüşəsi və gecə LED alovu (forması landmarks.js-dədir)
+  flames() {
     this.night = shared(uniform(0)); const m0 = (this.flameMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x4f7488, metalness: 0.85, roughness: 0.1, side: THREE.DoubleSide })), P = positionWorld;
     const floors = step(0.12, fract(P.y.div(3.6))).mul(step(0.05, fract(P.x.add(P.z).div(2.6)))); m0.colorNode = mix(vec3(0.05, 0.055, 0.06), vec3(0.3, 0.35, 0.38), floors);
     const y01 = uv().y, nz = mx_fractal_noise_float(vec3(P.x.mul(0.035), P.y.mul(0.028).sub(this.time.mul(0.55)), P.z.mul(0.035)), 4), heat = smoothstep(-0.15, 0.75, nz.add(float(1).sub(y01).mul(0.75)).sub(0.22)); // gecə fasadda LED alov
     m0.emissiveNode = mix(vec3(0.85, 0.03, 0.005), vec3(1, 0.42, 0.05), heat).mul(heat).mul(floors.mul(0.85).add(0.15)).mul(this.night).mul(1.05);
-    for (const { ring, h, g: g0 } of list) {
-      const uvs = [], n = ring.length, cx = ring.reduce((s, p) => s + p[0], 0) / n, cz = ring.reduce((s, p) => s + p[1], 0) / n;
-      const pos = [], idx = [], L = 60;
-      for (let j = 0; j <= L; j++) {
-        const t = j / L, k = t < 0.35 ? 1 + 0.12 * Math.sin((t / 0.35) * Math.PI / 2) : 1.12 * Math.pow(Math.cos(((t - 0.35) / 0.65) * Math.PI / 2), 0.75);
-        const lean = t * t * 9;
-        for (const [x, z] of ring) { pos.push(cx + (x - cx) * k + lean, g0 + t * h, cz + (z - cz) * k); uvs.push(0, t); }
-      }
-      for (let j = 0; j < L; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + ((i + 1) % n); idx.push(a, b, a + n, b, b + n, a + n); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, this.flameMat); m.castShadow = m.receiveShadow = true; scene.add(m);
-    }
+  },
+  addWall(ax, az, bx, bz, h) { // sonradan qurulan divarın toqquşması; h: üst səth
+    const s = { ax, az, bx, bz, h, body: null }, n = Math.ceil(Math.hypot(bx - ax, bz - az) / 15); for (let t = 0; t <= n; t++) this.addCell(ax + (bx - ax) * t / (n || 1), az + (bz - az) * t / (n || 1), s);
+  },
+  inBuilding(x, z) { return this.buildings.some((b) => Math.abs(b.ring[0][0] - x) < 160 && Math.abs(b.ring[0][1] - z) < 160 && inside(b.ring, x, z)); },
+  nearEdge(x, z, r) { // yolun üstündədir?
+    for (const e of this.edges) for (let i = 1; i < e.pts.length; i++) { const [ax, az] = e.pts[i - 1], dx = e.pts[i][0] - ax, dz = e.pts[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < r + e.w / 2) return true; } return false;
   },
 
   plants(scene, greens, max) {
