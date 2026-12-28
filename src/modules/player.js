@@ -81,7 +81,7 @@ export default {
     if (this.vehicle) { const v = this.vehicle, q = v.body.quaternion; this.pos.copy(v.body.position); this.heading = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)); }
     else {
       const m = this.man; m.root.position.copy(this.pos); m.root.rotation.set(0, this.heading, 0);
-      m.play(!this.grounded ? (this.vy > 0 ? 'jump_running' : 'falling') : this.speed > 6 ? 'sprint' : this.speed > 0.6 ? 'run' : 'idle'); if (m.name === 'run' || m.name === 'sprint') m.action.timeScale = Math.max(0.6, this.speed / (m.name === 'run' ? 3.7 : 6.4));
+      m.play(!this.grounded ? (this.vy > 0 ? 'jump_running' : 'falling') : this.speed > 6 ? 'sprint' : this.speed > 2.2 ? 'run' : this.speed > 0.4 ? 'walk' : 'idle'); if (m.name === 'walk') m.action.timeScale = Math.max(0.6, this.speed / 1.3); if (m.name === 'run' || m.name === 'sprint') m.action.timeScale = Math.max(0.6, this.speed / (m.name === 'run' ? 3.7 : 6.4));
     }
     this.man.mixer.update(dt);
     if ((this.safeAt -= dt) < 0) { // dənizə düşəni son quru nöqtəyə qaytarır

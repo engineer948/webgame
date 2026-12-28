@@ -2,13 +2,14 @@
 // ona görə eyni kliplər hər boya və hər bədənə, oyunda yaradılan personaja da uyğun gəlir.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { attribute, texture, uv, mix, vec3, vec4, float, normalView, positionViewDirection, dot, step, pow, max, uniform, clamp } from 'three/tsl';
+import { attribute, texture, uv, mix, vec3, vec4, float, normalView, positionViewDirection, dot, step, pow, max, uniform, clamp, smoothstep } from 'three/tsl';
 import { MakeHuman } from './makehuman.js';
 const CAST = 12, bodies = []; let CLIPS = null, kit = null;
 export const gunzip = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
 function material(map) {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.38 }), t = texture(map, uv()), part = attribute('part', 'vec2'), skin = step(0.5, part.y).mul(step(part.y, 1.5)).mul(step(0.2, part.x)), rim = pow(float(1).sub(max(dot(normalView, positionViewDirection), 0)), 2.5);
-  const under = mix(uniform(map.userData.skin ?? new THREE.Color(0xc99a80)), t.rgb.mul(0.55), clamp(part.y.sub(3), 0, 1)), sheer = mix(under, t.rgb, clamp(rim.mul(0.6).add(0.5), 0, 1)); // şəffaf bluz təqlidi
+  const body = clamp(part.y.sub(3), 0, 1), skinTone = uniform(map.userData.skin ?? new THREE.Color(0xc99a80)), inner = smoothstep(0.45, 0.55, body), lum = dot(t.rgb, vec3(0.3, 0.59, 0.11)), cami = mix(t.rgb.mul(0.45), vec3(0.72, 0.7, 0.68), smoothstep(0.35, 0.6, lum)); // nazik parça: qolda, çiyində və beldə dəri, sinədə altdakı mayka görünür; kənara baxanda parça sıxlaşır
+  const sheer = mix(mix(skinTone, cami, inner), t.rgb, clamp(rim.mul(0.6).add(mix(0.72, 0.4, smoothstep(0.05, 0.4, lum))), 0, 0.95));
   m.colorNode = vec4(mix(mix(t.rgb, t.rgb.mul(vec3(1.12, 0.93, 0.86)), rim.mul(skin)), sheer, step(2.5, part.y)), t.a); m.roughnessNode = part.x; m.metalnessNode = float(0); return m; // dərinin kənarı işıqda qızarır
 }
 function pack({ pos, nor, uv: uvs, joints, weights, part }, lods, bones, info, map) {
