@@ -1,7 +1,7 @@
 // Fasad: divar metrlə ölçülür, pəncərələr divarın uzunluğuna bərabər bölünür. Şüşə divarın içinə girir,
 // arxasında otaq, pərdə və işıq var. Hamısı şeyderdə hesablanır, ona görə uzaq binalar da dərinliyini saxlayır.
 import * as THREE from 'three';
-import { attribute, uniform, uv, texture, positionWorld, normalWorldGeometry, cameraPosition, cameraViewMatrix, vec2, vec3, vec4, float, floor, fract, sin, dot, abs, max, min, mix, step, smoothstep, length, fwidth, sqrt, mx_noise_float, mrt } from 'three/tsl';
+import { attribute, uniform, uv, texture, positionWorld, normalWorldGeometry, cameraPosition, cameraViewMatrix, vec2, vec3, vec4, float, floor, fract, sin, dot, abs, max, min, mix, step, smoothstep, length, fwidth, sqrt, mx_noise_float, mrt, dFdx, dFdy } from 'three/tsl';
 import { canvas, tex } from './textures.js';
 import { shared } from './still.js';
 
@@ -24,6 +24,10 @@ export const U = { night: shared(uniform(0)), sun: null };
 const photo = {}; let loader = null; // assets/tex: real daş, suvaq, beton fotoları
 export function material(name) { if (photo[name]) return photo[name]; loader ??= new THREE.TextureLoader(); const get = (s, srgb) => { const t = loader.load(`assets/tex/${name}_${s}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 12; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }; return (photo[name] = { map: get('d', true), nor: get('n', false) }); } // n: xy normal, b parlaqlıq
 
+export function relief(name) { const k = name + '_h'; if (photo[k]) return photo[k]; loader ??= new THREE.TextureLoader(); const t = loader.load(`assets/tex/${k}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return (photo[k] = t); } // r hündürlük, g künclərin kölgəsi
+// Hər tikili növünün iki divarı var, bina nömrəsinə görə seçilir: [tekstura, ölçü (m), relyefin dərinliyi (m)]
+const SKIN = [[['stone', 3, 0.035], ['kubik', 2, 0.05]], [['concrete', 4, 0.02], ['block', 2.2, 0.045]], [['concrete', 4, 0], ['concrete', 4, 0]], [['plaster', 3.4, 0.02], ['worn', 2.6, 0.03]], [['cladding', 3, 0.01], ['facing', 2.4, 0.03]]];
+
 // Otaq: şüşənin arxasına baxış şüası salınır, divar, tavan, döşəmə hesablanır
 function room(g, r, half, lo, hi, depth, id) {
   const tx = step(0, r.x).mul(2).sub(1).mul(half).sub(g.x).div(r.x.add(step(0, r.x).sub(0.5).mul(0.002))), ty = mix(float(lo), float(hi), step(0, r.y)).sub(g.y).div(r.y.add(step(0, r.y).sub(0.5).mul(0.002))), tz = float(depth), t = min(min(tx, ty), tz), h = vec3(g.add(r.mul(t)), t);
@@ -40,7 +44,7 @@ const finish = (m, f, { color, rough, glass, emissive, n }) => {
   m.normalNode = cameraViewMatrix.mul(vec4(f.N.add(f.T.mul(n.x)).add(vec3(0, n.y, 0)), 0)).xyz.normalize(); return m;
 };
 
-export function facadeMaterial(kind, sun) {
+export function facadeMaterial(kind, sun, alt = 0) {
   U.sun = sun; const K = KIND[kind], f = frame(), { P, r, aa, cov, line } = f, A = attribute('fa', 'vec4'), B = attribute('fb', 'vec4'), bw = A.x, fh = A.y, floors = A.z, L = A.w, seed = steady(B.x), H = B.y, va = B.w;
   const cell = floor(P.x.div(bw)), fl = floor(P.y.div(fh)), l = vec2(P.x.sub(cell.add(0.5).mul(bw)), P.y.sub(fl.mul(fh))), id = hash(cell, fl, seed.mul(91)), id2 = hash(fl.add(3.3), cell, seed.mul(53)), col = hash(cell, float(7), seed.mul(17));
   const live = step(0, P.y).mul(step(fl, floors.sub(0.5))), door = step(abs(cell.sub(B.z)), 0.4).mul(step(fl, 0.5)).mul(live);
@@ -63,8 +67,15 @@ export function facadeMaterial(kind, sun) {
   const seen = mix(inside.mul(lamp).mul(0.16), ccol.mul(0.62), curt), glow = mix(inside.mul(lamp), ccol.mul(0.55), curt).mul(mix(vec3(1.5, 0.86, 0.42), vec3(1.1, 1.05, 0.95), step(0.7, id))).mul(on).mul(id2.mul(0.5).add(0.6));
 
   // Divar: foto tekstura, daş sırası, ləkələr, su izləri
-  const tx = material(['stone', 'concrete', 'concrete', 'plaster', 'cladding'][kind]), sc = [3.2, 4, 4, 3.4, 3][kind], q = (kind === 0 ? vec2(P.x.div(2.2), P.y.div(fh.mul(0.5))) : P.div(sc)).add(vec2(seed.mul(7.7), kind === 0 ? 0 : seed.mul(3.1))), ph = texture(tx.map, q).rgb.mul(2.78), nm = texture(tx.nor, q), tint = attribute('color', 'vec3');
-  let wall = tint.mul(ph.mul(0.78).clamp(0, 1.3)), bump = nm.xy.mul(2).sub(1).mul(vec2(1, -1)).mul(kind === 2 ? 0 : 0.85);
+  const move = vec2(seed.mul(7.7), seed.mul(3.1)), rr = r.clamp(-2.5, 2.5), tint = attribute('color', 'vec3');
+  // Relyef: baxış şüası divarın dərinliyinə enir (parallaks), daşlar bir-birinə kölgə salır
+  const skin = ([n, sc, D]) => {
+    const t = material(n), a = P.div(sc).add(move); if (!D) return { ph: texture(t.map, a).rgb.mul(2.78), nm: texture(t.nor, a), ao: float(1) };
+    const H = relief(n), near = smoothstep(70, 25, positionWorld.sub(cameraPosition).length()), dv = rr.mul(D / sc).mul(near), h1 = texture(H, a).r.oneMinus(), q1 = a.add(dv.mul(h1.mul(0.6))), h2 = texture(H, q1).r.oneMinus(), q = a.add(dv.mul(h2.add(h1).mul(0.5))), e = texture(H, q).grad(dFdx(a), dFdy(a)), sh = texture(H, q.sub(f.sunR.clamp(-2, 2).mul(D * 0.7 / sc))).r.sub(e.r).sub(0.12).mul(2.2).clamp(0, 0.45).mul(near).mul(f.lit);
+    return { ph: mix(vec3(1.0), texture(t.map, q).grad(dFdx(a), dFdy(a)).rgb.mul(n === 'kubik' || n === 'worn' ? 3.05 : 2.78), n === 'kubik' ? 0.72 : n === 'worn' ? 0.8 : 1), nm: texture(t.nor, q).grad(dFdx(a), dFdy(a)), ao: e.g.mul(0.5).add(0.5).mul(sh.oneMinus()) };
+  };
+  const { ph, nm, ao: cave } = skin(SKIN[kind][alt]);
+  let wall = tint.mul(ph.mul(0.82).clamp(0, 1.35)).mul(cave), bump = nm.xy.mul(2).sub(1).mul(vec2(1, -1)).mul(kind === 2 ? 0 : 1.15);
   const belowSill = smoothstep(1.5, 0, y0.sub(l.y)).mul(step(l.y, y0)).mul(smoothstep(w.mul(0.62), w.mul(0.42), abs(l.x))), streak = smoothstep(0.05, 0.75, mx_noise_float(vec2(P.x.mul(3.1).add(seed.mul(99)), P.y.mul(0.13)))), patch = mx_noise_float(P.mul(0.23).add(seed.mul(41))), age = kind === 4 ? 0.35 : 1;
   const dirt = belowSill.mul(streak).mul(0.42).add(smoothstep(1.4, 0, P.y).mul(0.26)).add(smoothstep(2.2, 0, H.sub(P.y)).mul(streak).mul(0.36)).add(smoothstep(0, 0.6, patch).mul(0.16)).mul(age);
   let trimMask = float(0), joint = float(0);

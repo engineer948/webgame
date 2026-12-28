@@ -63,7 +63,7 @@ class Mesher {
       const o = this.vert(a[0], y0, a[1], nx, 0, nz, 0, v0, c);
       this.vert(b[0], y0, b[1], nx, 0, nz, l, v0, c); this.vert(b[0], y1, b[1], nx, 0, nz, l, v1, c); this.vert(a[0], y1, a[1], nx, 0, nz, 0, v1, c);
       for (let q = 0; q < 4; q++) { this.fa.push(g.bw, g.fh, g.floors, l); this.fb.push(seed, H, g.door, g.variant); }
-      this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); out?.list.push({ x: a[0], z: a[1], tx: dx / l, tz: dz / l, a: Math.atan2(-dz, dx), l, g, kind, seed, ref, y1, c: out.trim, hole, shop });
+      this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); out?.list.push({ x: a[0], z: a[1], tx: dx / l, tz: dz / l, a: Math.atan2(-dz, dx), l, g, kind, seed, ref, y1, c: out.trim, hole, shop, above: out.above });
     }
   }
   // Məhəllə evinin çardaq damı: dörd yamac, saçaq kənara çıxır
@@ -114,7 +114,7 @@ export default {
     const col = (h) => new THREE.Color(h), chunks = new Map();
     const chunk = (x, z) => {
       const k = Math.floor(x / CHUNK) + '|' + Math.floor(z / CHUNK);
-      if (!chunks.has(k)) chunks.set(k, { w0: new Mesher(), w1: new Mesher(), w2: new Mesher(), w3: new Mesher(), w4: new Mesher(), shop: new Mesher(), roof: new Mesher(), tiles: new Mesher(), iron: new Mesher(), road: new Mesher(H), side: new Mesher(H), line: new Mesher(H) });
+      if (!chunks.has(k)) chunks.set(k, { w0: new Mesher(), w1: new Mesher(), w2: new Mesher(), w3: new Mesher(), w4: new Mesher(), w0b: new Mesher(), w1b: new Mesher(), w3b: new Mesher(), w4b: new Mesher(), shop: new Mesher(), roof: new Mesher(), tiles: new Mesher(), iron: new Mesher(), road: new Mesher(H), side: new Mesher(H), line: new Mesher(H) });
       return chunks.get(k);
     };
 
@@ -129,7 +129,7 @@ export default {
       else {
         const ch = chunk(x, z);
         const lo = Math.max(...out.map((p) => H(...p))), hasShop = !m10 && h10 > 85 && kind !== 2 && id % 5 < 3, base = lo + 4.45, trim = c.clone().lerp(col(0xffffff), 0.2), split = hasShop && base < h - 3, ref = m10 ? min : Math.min(lo + 0.1, Math.max(g0, h - Math.max(2.95, (h - g0) * 0.6)));
-        for (const r of rs) { const hole = r !== out, s = split && !hole, o = { list: this.facades, trim: trim.clone().multiplyScalar(0.78).getHex(), above: s || m10 > 0 }; ch['w' + kind].walls(r, s ? base : min, h, c, { kind, seed, hole, ref: s ? base : ref, out: o }); if (s) { ch.shop.walls(r, min, base, c, { kind, seed, ref: base - 4.4, shop: true, out: o }); } }
+        for (const r of rs) { const hole = r !== out, s = split && !hole, o = { list: this.facades, trim: trim.clone().multiplyScalar(0.78).getHex(), above: s || m10 > 0 }; ch['w' + kind + (kind !== 2 && (seed * 5.37) % 1 > 0.5 ? 'b' : '')].walls(r, s ? base : min, h, c, { kind, seed, hole, ref: s ? base : ref, out: o }); if (s) { ch.shop.walls(r, min, base, c, { kind, seed, ref: base - 4.4, shop: true, out: o }); } }
         if (split) ch.roof.ledge(out, base - 0.16, 0.32, 0.22, trim);
         const hip = kind === 3 && !m10 && rs.length === 1 && id % 5 < 3 && ch[id % 3 ? 'iron' : 'tiles'].hip(out, h, col(id % 3 ? [0x9aa09f, 0x8a5b48, 0x7d8a86, 0x9c8f80][id % 4] : 0xc9a899));
         if (!hip) { if (kind === 0 || kind === 4) { ch.roof.ledge(out, h - 0.45, 0.45, kind ? 0.12 : 0.38, trim); ch.roof.ledge(out, h, 0.75, 0, trim, 0.22); } else if (kind === 2) ch.roof.ledge(out, h, 1.4, 0, col(0x59646b), 0.3); else ch.roof.ledge(out, h, kind === 1 ? 0.6 : 0.35, 0.06, c, 0.2); }
@@ -179,7 +179,7 @@ export default {
 
     const wetStd = (o, w) => soak(new THREE.MeshStandardNodeMaterial({ vertexColors: true, ...o }), w), mats = {};
     const sun = core.modules.get('sky').u.sun, sheet = (n) => material(n), T = { road: sheet('road'), paving: sheet('paving'), tiles: sheet('tiles'), iron: sheet('iron'), gravel: sheet('gravel'), stone: sheet('stone') };
-    for (let k = 0; k < 5; k++) mats['w' + k] = facadeMaterial(k, sun); mats.shop = shopMaterial(sun);
+    for (let k = 0; k < 5; k++) { mats['w' + k] = facadeMaterial(k, sun); if (k !== 2) mats['w' + k + 'b'] = facadeMaterial(k, sun, 1); } mats.shop = shopMaterial(sun);
     // Foto teksturanın normal xəritəsi: z ayrıca saxlanmır, b kanalı parlaqlıqdır
     const photo = (t, q, k = 1) => { const n = texture(t.nor, q), v = n.xy.mul(2).sub(1).mul(k), m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.normalNode = normalMap(vec3(v.mul(0.5).add(0.5), 1)); m.roughnessNode = n.z; return m; };
     for (const n of ['tiles', 'iron']) { mats[n] = photo(T[n], uv()); mats[n].colorNode = texture(T[n].map, uv()).rgb.mul(1.6); if (n === 'iron') mats[n].metalnessNode = float(0.35); }
