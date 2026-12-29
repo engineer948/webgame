@@ -30,4 +30,4 @@ Bu layihənin öz kodu GPL-3.0 ilə yayılır (`LICENSE`). Üçüncü tərəf hi
 ## KÖZ
 
 - Şrift: [Spectral](https://github.com/productiontype/Spectral), Production Type, SIL OFL 1.1 (`vendor/licenses/spectral-OFL.txt`).
-- Bədənlər, animasiyalar və foto teksturalar yuxarıdakı mənbələrdəndir. Hekayə, küçə, Ocaq Evi, palto, maska, alov, səma və səslər bu layihənin öz kodudur.
+- Bədənlər, animasiyalar və foto teksturalar yuxarıdakı mənbələrdəndir. Hekayə, küçə, Ocaq Evi, palto, maska, silahlar, közlü araba, alov, səma və səslər bu layihənin öz kodudur.

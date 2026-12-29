@@ -16,15 +16,23 @@
 <body>
 <div id="game"></div>
 <div class="bar t"></div><div class="bar b"></div>
-<div id="hud"><div id="goal" hidden></div><div id="heat"><span id="ember" hidden>Əlində bir köz var</span></div><div id="act" hidden><kbd>E</kbd><span></span></div></div>
+<div id="hud"><div id="goal" hidden></div><div id="heat"><span id="ember" hidden>Əlində bir köz var</span></div><div id="act" hidden><kbd>E</kbd><span></span></div>
+  <div id="vig"></div>
+  <div id="boss" hidden><span></span><i></i></div>
+  <svg id="alert" viewBox="0 0 120 24" hidden aria-hidden="true"><path class="base" d="M4 22Q60-4 116 22"/><path class="fill" d="M4 22Q60-4 116 22" pathLength="100"/></svg>
+  <div id="aim" hidden><i></i><i></i><i></i><i></i></div>
+  <div id="hit" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div id="prompt" hidden></div>
+  <div id="weapon" hidden><b></b><span class="ammo"></span><span class="coals"></span><ol><li>1</li><li>2</li><li>3</li></ol></div>
+</div>
 <div id="sub" aria-live="polite"></div>
 <div id="skip">Boşluq: keç</div>
 <div id="title" hidden><h2 class="koz"></h2><p></p></div>
 <div id="menu">
   <h1 class="koz">KÖZ</h1>
   <div>
-    <nav><button id="play" disabled>Başla</button><button id="skipIntro" disabled>Girişsiz başla</button><a href="./">Oyunlara qayıt</a></nav>
-    <footer><span id="state">Yüklənir</span> W A S D ilə get, Shift ilə qaç, siçanla bax, E ilə götür. M səsi bağlayır.</footer>
+    <nav><button id="play" disabled>Başla</button><button id="skipIntro" disabled>Girişsiz başla</button><button id="ch2" disabled>2-ci fəsil: Qığılcım</button><button id="quality">Qrafika: Yüksək</button><a href="./">Oyunlara qayıt</a></nav>
+    <footer><span id="state">Yüklənir</span> W A S D ilə get, Shift ilə qaç, siçanla bax, E ilə götür. Sol düymə ilə vur və ya at, sağ düymə ilə qorun və ya nişan al, Boşluqla yayın, 1 2 3 ilə silah seç, R ilə doldur, Q ilə közlə isin. M səsi bağlayır.</footer>
   </div>
 </div>
 </body>

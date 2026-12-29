@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { positionLocal, positionWorld, normalLocal, vec3, vec4, float, mx_noise_float, uv, smoothstep, sin, mix, normalWorld } from 'three/tsl';
 import { Human, person } from '../src/lib/human.js';
 import { reachHand } from '../src/lib/hold.js';
-import { U } from './gfx.js';
+import { U, glow } from './gfx.js';
+import { uniform } from 'three/tsl';
 const cloth = new Map(), geo = new Map(), V = THREE.Vector3;
 function wool(color) {
-  if (cloth.has(color)) return cloth.get(color); const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 1 }), q = uv(), c = new THREE.Color(color), w = sin(q.x.mul(1500)).mul(sin(q.y.mul(1100))).mul(0.06).add(0.97), n = mx_noise_float(vec3(q.mul(14), 2)).mul(0.3).add(0.95), hem = smoothstep(0.86, 1, q.y), S = smoothstep(0.45, 0.95, normalWorld.y.add(mx_noise_float(q.mul(40)).mul(0.25))).mul(0.55).mul(U.snow);
+  if (cloth.has(color)) return cloth.get(color); const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 1, userData: { mirror: true } }), q = uv(), c = new THREE.Color(color), w = sin(q.x.mul(1500)).mul(sin(q.y.mul(1100))).mul(0.06).add(0.97), n = mx_noise_float(vec3(q.mul(14), 2)).mul(0.3).add(0.95), hem = smoothstep(0.86, 1, q.y), S = smoothstep(0.45, 0.95, normalWorld.y.add(mx_noise_float(q.mul(40)).mul(0.25))).mul(0.55).mul(U.snow);
   m.colorNode = vec4(mix(vec3(c.r, c.g, c.b).mul(w).mul(n).mul(hem.mul(-0.45).add(1)), vec3(0.5, 0.56, 0.65), S), 1); const f = smoothstep(0.25, 1, q.y), t = U.t.mul(2.1); m.positionNode = positionLocal.add(vec3(sin(t.add(q.y.mul(5)).add(q.x.mul(19))), 0, sin(t.mul(1.3).add(q.x.mul(27)))).mul(f.mul(f).mul(0.022).mul(U.wind))); cloth.set(color, m); return m;
 }
 function tailor(body, long) { // bürüncək: duruşdakı bədənin üstünə hörülən qat, sümüklərə bağlanır
@@ -23,11 +24,11 @@ function tailor(body, long) { // bürüncək: duruşdakı bədənin üstünə h�
     for (let i = 0; i < p.count; i++) { const k = Math.floor(i / 17) / 20, o = c.getPointAt(k), r = 0.082 - k * 0.026 + (k > 0.9 ? 0.008 : 0) + Math.sin(k * 40) * 0.002, w = Math.min(1, Math.max(0, (k - 0.42) / 0.16)); pos.push(o.x + (p.getX(i) - o.x) * r, o.y + (p.getY(i) - o.y) * r, o.z + (p.getZ(i) - o.z) * r); u.push(t.attributes.uv.getY(i) * 0.4, 0.1 + k * 0.12); si.push(id[s + 'Arm'], id[s + 'ForeArm'], 0, 0); sw.push(1 - w, w, 0, 0); } for (const x of t.index.array) idx.push(m0 + x); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals(); geo.set(key, g); return g;
 }
-let iron = null, slit = null;
+let iron = null; const slits = () => { const heat = uniform(1), m = new THREE.MeshBasicNodeMaterial(); m.colorNode = vec4(vec3(1, 0.22, 0.032).mul(heat.mul(5)), 1); glow(m); return [m, heat]; };
 export class Soul extends Human {
   constructor(scene, who, { color = 0x2b2622, long = false, mask = false } = {}) {
     super(scene, who); this.setDetail(2); const c = new THREE.SkinnedMesh(tailor(this.body, long), wool(color)); c.bind(this.mesh.skeleton, new THREE.Matrix4()); c.castShadow = c.receiveShadow = true; c.frustumCulled = false; this.root.add(c); this.cloak = c; this.head = this.bones[this.body.bones.findIndex((b) => b[0] === 'Head')];
-    if (mask) { iron ??= new THREE.MeshStandardMaterial({ color: 0x35322f, metalness: 0.85, roughness: 0.42, side: THREE.DoubleSide }); slit ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 1.1, 0.16) }); // Ocaq Evinin adamları: üz yox, dəmir lövhə və köz kimi yarıq
+    if (mask) { iron ??= new THREE.MeshStandardMaterial({ color: 0x35322f, metalness: 0.85, roughness: 0.42, side: THREE.DoubleSide }); const [slit, heat] = slits(); this.eyes = heat; // Ocaq Evinin adamları: üz yox, dəmir lövhə və köz kimi yarıq
       const g = new THREE.CylinderGeometry(0.098, 0.08, 0.26, 28, 6, true, -1.25, 2.5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, p.getZ(i) * (1.12 - Math.abs(y) * 0.8) + 0.012 * Math.exp(-((p.getX(i) / 0.02) ** 2))); } g.computeVertexNormals(); const m = new THREE.Mesh(g, iron); m.position.set(0, 0.085, 0.048); m.castShadow = true; this.head.add(m); for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.0055, 0.006), slit); e.position.set(s * 0.034, 0.112, 0.152); e.rotation.y = s * 0.33; this.head.add(e); } }
     this.play('idle', 0); this.pos = this.root.position; this.arms = 0; this.to = new V(); this.dir = new V(0, 0, 1); this.mixer.update(Math.random() * 6);
   }
@@ -35,6 +36,6 @@ export class Soul extends Human {
   put(x, y, z, a = 0) { this.pos.set(x, y, z); this.root.rotation.y = a; return this; }
   walkTo(x, z, dt, speed = 1.35) { const dx = x - this.pos.x, dz = z - this.pos.z, d = Math.hypot(dx, dz); if (d < 0.08) { this.play('idle', 0.3); return true; } const s = Math.min(d, speed * dt); this.pos.x += (dx / d) * s; this.pos.z += (dz / d) * s; this.root.rotation.y = Math.atan2(dx, dz); this.play(speed > 2 ? 'run' : 'walk', 0.25); return false; }
   step(dt) { this.mixer.update(dt); if (this.warm) for (const [s, e] of [['Left', 1], ['Right', -1]]) reachHand(this, s, this.to.set(e * 0.13, this.body.height * 0.66 + Math.sin(performance.now() * 0.001 + this.pos.x) * 0.01, 0.42), this.dir); // əllərini oda tutur
-    if (this.carry) reachHand(this, 'Right', this.to.set(-0.2, this.body.height * 0.63, 0.36), this.dir); }
+    this.pose?.(dt); if (this.carry) reachHand(this, 'Right', this.to.set(-0.2, this.body.height * 0.63, 0.36), this.dir); }
 }
 export { person };
