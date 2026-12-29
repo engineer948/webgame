@@ -1,0 +1,32 @@
+@font-face{font-family:Spectral;font-weight:300;font-display:swap;src:url(../assets/fonts/spectral-300.woff2) format('woff2')}
+@font-face{font-family:Spectral;font-weight:300;font-display:swap;src:url(../assets/fonts/spectral-ext-300.woff2) format('woff2');unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+1E00-1E9F}
+@font-face{font-family:Spectral;font-weight:600;font-display:swap;src:url(../assets/fonts/spectral-600.woff2) format('woff2')}
+@font-face{font-family:Spectral;font-weight:600;font-display:swap;src:url(../assets/fonts/spectral-ext-600.woff2) format('woff2');unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+1E00-1E9F}
+@font-face{font-family:Spectral;font-weight:300;font-style:italic;font-display:swap;src:url(../assets/fonts/spectral-300i.woff2) format('woff2')}
+@font-face{font-family:Spectral;font-weight:300;font-style:italic;font-display:swap;src:url(../assets/fonts/spectral-ext-300i.woff2) format('woff2');unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+1E00-1E9F}
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{--ash:#c9d0d8;--ember:#ff7a33;--night:#05080c}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ash);font:300 20px/1.45 Spectral,Georgia,serif;-webkit-user-select:none;user-select:none}
+#game,#game canvas{position:fixed;inset:0;display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}a{color:inherit}
+:focus-visible{outline:2px solid var(--ember);outline-offset:6px}
+.koz{font-weight:300;letter-spacing:.06em;line-height:.8;margin:0}
+.bar{position:fixed;left:0;right:0;height:0;background:#000;transition:height .9s ease;z-index:2}.bar.t{top:0}.bar.b{bottom:0}[data-mode=cine] .bar{height:10.5vh}
+#menu{position:fixed;inset:0;z-index:4;display:none;flex-direction:column;justify-content:space-between;padding:clamp(24px,5vw,76px);background:linear-gradient(90deg,#05080ce6,#05080c99 30%,#05080c00 58%)}
+[data-mode=menu] #menu,body:not([data-mode]) #menu{display:flex}
+#menu h1{font-size:clamp(96px,23vh,250px);text-shadow:0 0 60px #000}
+#menu nav{display:flex;flex-direction:column;align-items:flex-start;gap:10px;font-size:clamp(22px,3.1vh,30px)}
+#menu nav button{opacity:.72;transition:opacity .15s,color .15s}#menu nav button:hover:not(:disabled),#menu nav button:first-child:not(:disabled){opacity:1}#menu nav button:hover:not(:disabled){color:var(--ember)}#menu nav button:disabled{opacity:.25;cursor:wait}
+#menu nav a{opacity:.72;text-decoration:none}#menu nav a:hover{opacity:1;color:var(--ember)}
+#menu footer{margin-top:26px;font-size:16px;opacity:.75;max-width:40em}#state:empty{display:none}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .6s}[data-mode=play] #hud{opacity:1}
+#goal{position:absolute;left:clamp(20px,3.4vw,54px);top:clamp(20px,4vh,46px);max-width:22em;font-size:22px;text-shadow:0 1px 6px #000}
+#heat{position:absolute;left:clamp(20px,3.4vw,54px);bottom:clamp(24px,5vh,54px);width:190px;height:3px;background:#c9d0d833}#heat::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#c9380f,var(--ember));transform-origin:left;transform:scaleX(var(--w,1));transition:transform .3s}
+#ember{position:absolute;left:0;bottom:14px;font-size:17px;white-space:nowrap}
+#act{position:absolute;left:50%;top:62%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;font-size:22px;text-shadow:0 1px 8px #000}#act kbd{font:600 18px/1 Spectral,serif;padding:7px 11px 5px;border:1px solid currentColor;border-radius:3px}
+#sub{position:fixed;z-index:3;left:50%;bottom:calc(10.5vh + 18px);transform:translateX(-50%);width:max-content;max-width:min(86vw,34em);text-align:center;font-size:clamp(20px,2.9vh,28px);text-shadow:0 1px 3px #000,0 0 16px #000;text-wrap:balance}#sub b{display:block;font-weight:600;font-size:.72em;color:#e9a27a}
+[data-mode=menu] #sub{display:none}
+#title{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;text-align:center;animation:rise 2.2s ease both;pointer-events:none}#title h2{font-size:clamp(110px,27vh,300px)}#title h2:empty{display:none}#title p{margin:0;font-size:clamp(22px,3.2vh,32px);font-style:italic}
+@keyframes rise{from{opacity:0}}
+#skip{position:fixed;z-index:3;right:clamp(20px,3.4vw,54px);bottom:3.4vh;font-size:16px;opacity:0}.skip[data-mode=cine] #skip{opacity:.6}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

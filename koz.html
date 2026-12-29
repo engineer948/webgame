@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KÖZ</title>
+<meta name="description" content="Günəş sönüb, od pula satılır. Brauzerdə işləyən açıq mənbəli hekayə oyunu.">
+<meta property="og:title" content="KÖZ">
+<meta property="og:image" content="assets/koz.webp">
+<meta name="theme-color" content="#05080c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2305080c'/><circle cx='16' cy='16' r='8' fill='%23ff7a33'/></svg>">
+<link rel="stylesheet" href="koz/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.webgpu.min.js","three/webgpu":"./vendor/three/three.webgpu.min.js","three/tsl":"./vendor/three/three.tsl.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script type="module" src="koz/main.js"></script>
+</head>
+<body>
+<div id="game"></div>
+<div class="bar t"></div><div class="bar b"></div>
+<div id="hud"><div id="goal" hidden></div><div id="heat"><span id="ember" hidden>Əlində bir köz var</span></div><div id="act" hidden><kbd>E</kbd><span></span></div></div>
+<div id="sub" aria-live="polite"></div>
+<div id="skip">Boşluq: keç</div>
+<div id="title" hidden><h2 class="koz"></h2><p></p></div>
+<div id="menu">
+  <h1 class="koz">KÖZ</h1>
+  <div>
+    <nav><button id="play" disabled>Başla</button><button id="skipIntro" disabled>Girişsiz başla</button><a href="./">Oyunlara qayıt</a></nav>
+    <footer><span id="state">Yüklənir</span> W A S D ilə get, Shift ilə qaç, siçanla bax, E ilə götür. M səsi bağlayır.</footer>
+  </div>
+</div>
+</body>
+</html>

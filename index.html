@@ -2,44 +2,38 @@
 <html lang="az">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Bakı: Açıq Dünya</title>
-<meta name="description" content="Brauzerdə açıq mənbəli Bakı oyunu: real küçələrdə gəz, istənilən maşına min.">
-<meta property="og:title" content="Bakı: Açıq Dünya">
-<meta name="theme-color" content="#14110e">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c5 8 8 12 8 18a8 8 0 0 1-16 0c0-6 3-10 8-18z' fill='%23d8423a'/></svg>">
-<link rel="preload" href="assets/fonts/saira-800.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/three.webgpu.min.js","three/webgpu":"./vendor/three/three.webgpu.min.js","three/tsl":"./vendor/three/three.tsl.min.js","three/addons/":"./vendor/three/addons/","cannon-es":"./vendor/cannon-es.js"}}</script>
-<script type="module" src="src/main.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bakı və KÖZ: iki brauzer oyunu</title>
+<meta name="description" content="Brauzerdə işləyən iki açıq mənbəli oyun: Bakı açıq dünyası və günəşi sönmüş dünyanın hekayəsi KÖZ.">
+<meta property="og:title" content="Bakı və KÖZ">
+<meta property="og:image" content="assets/koz.webp">
+<meta name="theme-color" content="#05080c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='16' height='32' fill='%23efe4cc'/><rect x='16' width='16' height='32' fill='%23ff7a33'/></svg>">
+<style>
+@font-face{font-family:Saira;font-weight:800;src:url(assets/fonts/saira-800.woff2) format('woff2')}
+@font-face{font-family:Saira;font-weight:800;src:url(assets/fonts/saira-ext-800.woff2) format('woff2');unicode-range:U+100-2BA,U+1E00-1E9F}
+@font-face{font-family:Saira;font-weight:500;src:url(assets/fonts/saira-500.woff2) format('woff2')}
+@font-face{font-family:Saira;font-weight:500;src:url(assets/fonts/saira-ext-500.woff2) format('woff2');unicode-range:U+100-2BA,U+1E00-1E9F}
+@font-face{font-family:Spectral;font-weight:300;src:url(assets/fonts/spectral-300.woff2) format('woff2')}
+@font-face{font-family:Spectral;font-weight:300;src:url(assets/fonts/spectral-ext-300.woff2) format('woff2');unicode-range:U+100-2BA,U+1E00-1E9F}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#05080c}
+main{display:flex;height:100%}
+a{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(22px,4vw,64px);color:#fff;text-decoration:none;overflow:hidden;transition:flex-grow .55s cubic-bezier(.2,.7,.2,1)}
+a::before{content:'';position:absolute;inset:0;background:var(--pic) 50% 50%/cover;filter:brightness(.72);transition:filter .4s}
+a::after{content:'';position:absolute;inset:35% 0 0;background:linear-gradient(#0000,#000c)}
+a:hover,a:focus-visible{flex-grow:1.5}a:hover::before,a:focus-visible::before{filter:none}
+a:focus-visible{outline:4px solid #fff;outline-offset:-10px}
+a>*{position:relative;z-index:1}h1{margin:0;white-space:nowrap}p{margin:.7em 0 0;max-width:23em}
+.baki{--pic:url(assets/baki.webp);color:#efe4cc;font:500 24px/1.25 Saira,'Arial Narrow',sans-serif}.baki h1{font:800 clamp(90px,21vh,220px)/.76 Saira,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:-.015em}
+.koz{--pic:url(assets/koz.webp);color:#dfe4ea;font:300 21px/1.4 Spectral,Georgia,serif}.koz h1{font:300 clamp(80px,19vh,200px)/.8 Spectral,Georgia,serif;letter-spacing:.05em}
+@media (max-width:760px){main{flex-direction:column}}
+@media (prefers-reduced-motion:reduce){a,a::before{transition:none}}
+</style>
 </head>
 <body>
-<div id="game"></div>
-<div id="hud">
-  <canvas id="map" width="340" height="340"></canvas>
-  <div id="top"><span id="cash"></span><span id="clock"></span><span id="backend"></span><button id="quality">Ayarlar</button><button id="mute">Səs: var</button></div>
-  <div id="speed" hidden><i id="gear">1</i><b id="kmh">0</b><small>km/saat</small></div>
-  <div id="drift" hidden><b id="dpts">0</b><span id="dinfo"></span></div>
-  <div id="fps" hidden></div>
-  <div id="gain"></div>
-  <div id="stars" hidden></div>
-  <div id="job" hidden></div>
-  <div id="race" hidden><b id="rpos"></b><span id="rinfo"></span></div>
-  <div id="count" hidden></div>
-  <div id="hint" hidden></div>
-  <div id="life"><i id="hp"></i></div>
-  <div id="gun" hidden><b id="ammo"></b><span id="gunName"></span></div>
-  <div id="cross" hidden><i></i><i></i><i></i><i></i></div>
-  <div id="blood"></div>
-</div>
-<div id="toast" role="status"></div>
-<div id="menu">
-  <h1>Bakı</h1>
-  <div class="go"><button id="play" disabled>Oyna</button><button id="make" disabled>Personaj</button><button id="settingsBtn" disabled>Ayarlar</button><button id="help" aria-expanded="false" aria-controls="keys">Düymələr</button></div>
-  <dl class="keys" id="keys" hidden><dt>W A S D</dt><dd>get, sür</dd><dt>F</dt><dd>maşına min, düş</dd><dt>Shift</dt><dd>qaç</dd><dt>Boşluq</dt><dd>tullan; maşında əl əyləci, drift</dd><dt>1 – 5</dt><dd>silah seç; dükanda al</dd><dt>Siçan</dt><dd>sol düymə atəş, sağ düymə nişan, R doldur</dd><dt>H</dt><dd>siqnal; gecə yığıncağında yarışa çağırır</dd><dt>T</dt><dd>taksi növbəsi</dd><dt>B</dt><dd>dükanda, klinikada, ustada al</dd><dt>G</dt><dd>öz maşınını çağır</dd><dt>C</dt><dd>görkəmini dəyiş</dd><dt>V M N R</dt><dd>kamera, xəritə, vaxt, yola qayıt</dd><dt>K Y</dt><dd>kino kamera, yağış</dd><dt>O</dt><dd>qrafika ayarları</dd></dl>
-  <div id="foot"><div id="load"><div id="bar"></div></div><span id="status">Yüklənir</span></div>
-</div>
-<div id="creator" hidden></div>
-<div id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Microsoft, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture</a> (ODbL) · <a href="CREDITS.md" target="_blank">Müəlliflər</a></div>
+<main>
+  <a class="baki" href="baki.html"><h1>Bakı</h1><p>Açıq dünya. Maşın sür, drift et, polisdən qaç, taksi işlət.</p></a>
+  <a class="koz" href="koz.html"><h1>KÖZ</h1><p>Günəş sönüb, od pula satılır. Hekayənin birinci fəsli.</p></a>
+</main>
 </body>
 </html>

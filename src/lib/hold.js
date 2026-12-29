@@ -23,3 +23,5 @@ export function hold(man, gun, spec, aim, pitch, kick = 0) {
   if (spec.two || aim > 0.5) { const l = g.clone().addScaledVector(fwd, spec.fore ?? 0.015); l.y -= spec.two ? 0.035 : 0.02; l.x += spec.two ? 0.02 : 0.035; const dir = new V(-0.55, 0.25, 0.8).normalize(); reach(man, L, l.addScaledVector(dir, -L.palm), dir); }
   gun.position.copy(g); gun.quaternion.setFromRotationMatrix(basis(m1, fwd, UP)); gun.visible = true;
 }
+// Yalnız bir əli verilən yerə aparır (root fəzasında): fənər, qapı, ocaq
+export function reachHand(man, side, to, dir) { const r = rig(man); reach(man, r.s[side], to, dir); }

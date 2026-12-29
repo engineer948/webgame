@@ -26,3 +26,8 @@ Bu layihənin öz kodu GPL-3.0 ilə yayılır (`LICENSE`). Üçüncü tərəf hi
 | `vendor/cannon-es.js` | [cannon-es](https://github.com/pmndrs/cannon-es) | MIT |
 
 **Maşın modellərində dəyişiklik** (`tools/cars.mjs`): marka loqoları və yazıları silindi, yerinə bu oyunun uydurma nişanı və nömrələri qoyuldu; hissələr rola görə birləşdirildi, 3 detal səviyyəsinə salındı, yenidən rəngləndi, sıxıldı. Oyundakı "Xəzri" və "Gilavar" adları uydurmadır, heç bir avtomobil şirkəti ilə əlaqə yoxdur. Lisenziya: https://creativecommons.org/licenses/by/4.0/
+
+## KÖZ
+
+- Şrift: [Spectral](https://github.com/productiontype/Spectral), Production Type, SIL OFL 1.1 (`vendor/licenses/spectral-OFL.txt`).
+- Bədənlər, animasiyalar və foto teksturalar yuxarıdakı mənbələrdəndir. Hekayə, küçə, Ocaq Evi, palto, maska, alov, səma və səslər bu layihənin öz kodudur.

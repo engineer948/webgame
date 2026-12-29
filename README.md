@@ -54,3 +54,9 @@ Modellər açıq lisenziyalıdır (CC BY 4.0), müəlliflər `CREDITS.md`-dədir
 Adamlar MakeHuman (CC0) ilə qurulur. Menyudakı "Personajını yarat" düyməsi və ya oyunda `C` MakeHuman qurucusunu brauzerin içində açır: cins, yaş (18-dən), əzələ, çəki, boy, bədən ölçüləri, üz forması, saç, geyim. Seçim brauzerdə yadda qalır. `src/lib/makehuman.js` həm oyunda, həm də piyadaları hazırlayan `tools/people.mjs`-də işləyir; datanı `tools/makehuman-data.mjs` toplayır.
 
 `K` kino kameranı, `Y` yağışı açıb-bağlayır.
+
+## İki oyun, bir sayt
+
+- `index.html`: oyun seçimi. `baki.html`: Bakı (kodu `src/`). `koz.html`: KÖZ (kodu `koz/`).
+- KÖZ: `gfx.js` render, materiallar, səma, qar, alov; `world.js` küçə, ev, Ocaq Evi, giriş mənzərələri; `people.js` palto və maskalar; `story.js` giriş animasiyası və birinci fəsil; `audio.js` sintez səslər; `main.js` idarə və dövr.
+- `src/lib`-dəki bədənlər, IK və memarlıq hissələri ortaqdır. `koz.html?webgl` WebGL2 ilə açır.
