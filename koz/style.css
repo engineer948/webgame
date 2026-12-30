@@ -50,3 +50,5 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #report dl{margin:0;display:grid;grid-template-columns:260px minmax(0,460px);column-gap:36px;row-gap:15px;font:300 22px/1.35 Spectral,serif;min-height:400px;align-content:start}
 #report dt{color:#5a6466}#report dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 #fps{position:fixed;left:16px;top:12px;font:600 14px/1.2 Spectral,serif;font-variant-numeric:tabular-nums;color:#cfd8df;z-index:9;pointer-events:none}
+#note{position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-52%);width:min(88vw,620px);box-sizing:border-box;background:#eef0ee;color:#16191a;padding:34px 40px 26px;box-shadow:0 18px 60px #0009;font:400 21px/1.5 Spectral,serif}
+#note[hidden]{display:none}#note>p{margin:0;color:#8a4a1c;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}#note h2{margin:2px 0 18px;font:600 30px/1.2 Spectral,serif}#note div p{margin:0 0 12px}#note span{display:block;margin-top:20px;font-size:16px;color:#5a6466}
