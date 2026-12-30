@@ -49,3 +49,4 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #report h2{margin:0;font:600 34px/1.2 Spectral,serif}
 #report dl{margin:0;display:grid;grid-template-columns:260px minmax(0,460px);column-gap:36px;row-gap:15px;font:300 22px/1.35 Spectral,serif;min-height:400px;align-content:start}
 #report dt{color:#5a6466}#report dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#fps{position:fixed;left:16px;top:12px;font:600 14px/1.2 Spectral,serif;font-variant-numeric:tabular-nums;color:#cfd8df;z-index:9;pointer-events:none}

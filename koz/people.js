@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Human, person } from '../src/lib/human.js';
 import { reachHand } from '../src/lib/hold.js';
 import { outfit, fabric, hotMaterial, headOnly } from './outfit.js';
-const V = THREE.Vector3, FOLK = ['coat', 'shawl', 'cape']; let folk = 0;
+const V = THREE.Vector3, FOLK = ['coat', 'shawl', 'cape']; let folk = 0; const BALL = new THREE.Sphere(new V(0, 0.95, 0), 1.45); // kameradan kənarda qalan adam çəkilmir
 const shade = (hex, lum) => { const c = new THREE.Color(hex), l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; return c.lerp(new THREE.Color(l, l, l), -0.15).multiplyScalar(lum / Math.max(l, 1e-4)); }; // parlaqlığı ortaya gətirir ki, paltar qara ləkə olmasın
 function fit(body, bones, ref) { // paltar ölçü bədəninə biçilib: hər sümük üçün boy nisbəti ilə köçürülür
   const s = body.height / ref.height; return new THREE.Skeleton(bones, ref.bones.map(([, , p]) => new THREE.Matrix4().makeScale(s, s, s).multiply(new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]))));
@@ -12,7 +12,7 @@ export class Soul extends Human {
   // kind: 'hero' | 'shawl' | 'cape' | 'coat' | 'guard'; verilməsə özü seçir
   constructor(scene, who, { color = 0x2b2622, long = false, mask = false, kind = null } = {}) {
     super(scene, who); const ref = person(0); this.kind = kind ??= mask ? 'guard' : this.body === ref ? 'hero' : FOLK[folk++ % 3]; this.long = long; this.cut = outfit(kind, ref); this.wrap = fit(this.body, this.bones, ref);
-    const add = (geo, mat) => { const c = new THREE.SkinnedMesh(geo, mat); c.bind(this.wrap, new THREE.Matrix4()); c.frustumCulled = false; this.root.add(c); return c; };
+    const add = (geo, mat) => { const c = new THREE.SkinnedMesh(geo, mat); c.bind(this.wrap, new THREE.Matrix4()); c.boundingSphere = BALL; this.root.add(c); return c; }; this.mesh.frustumCulled = true; this.mesh.boundingSphere = BALL;
     this.cloak = add(this.cut.geos[0], fabric()); this.cloak.castShadow = this.cloak.receiveShadow = true; this.cloak.userData.tint = shade(color, mask ? 0.115 : 0.175); this.head = this.bones[this.body.bones.findIndex((b) => b[0] === 'Head')];
     if (mask) { this.eyes = { value: 1 }; this.hot = add(this.cut.hot[0], hotMaterial()); this.hot.userData.heat = this.eyes; } // Ocaq Evinin adamları: üz yox, dəmir lövhə və köz kimi yarıq
     this.level = -1; this.setDetail(2); this.play('idle', 0); this.pos = this.root.position; this.arms = 0; this.to = new V(); this.dir = new V(0, 0, 1); this.mixer.update(Math.random() * 6);
