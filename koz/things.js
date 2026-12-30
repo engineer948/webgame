@@ -65,8 +65,9 @@ const ring = (R, r, y, nv = 48, nu = 7) => grid(nu, nv, (u, v) => { const a = v 
 // qıvrım (dəmir bəzək): xy müstəvisində spiral, mərkəz (x,y)
 const scroll = (x, y, R, turns, a0, dir, r, nv = 40, nu = 6) => { const pts = []; for (let i = 0; i <= 18; i++) { const t = i / 18, a = a0 + dir * t * turns * TAU, q = R * (1 - t * 0.78); pts.push(V(x + cos(a) * q, y + sin(a) * q, 0)); } return sweep(pts, (t) => r * (1 - t * 0.55) * clamp((1 - t) * 14, 0.1, 1), nv, nu); };
 // sınıq daş: kürəni təsadüfi müstəvilərlə kəsib çoxüzlü qəlpə alırıq
+const ICO = {};
 function rock(R, rx, ry, rz, det = 10, cuts = 11, rough = 0.06) {
-  let g = new THREE.IcosahedronGeometry(1, det); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g, 1e-4);
+  let g = (ICO[det] ??= (() => { const o = new THREE.IcosahedronGeometry(1, det); o.deleteAttribute('normal'); o.deleteAttribute('uv'); return mergeVertices(o, 1e-4); })()).clone();
   const p = g.attributes.position, P = Array.from({ length: cuts }, () => ({ n: V(R.r(-1, 1), R.r(-1, 1), R.r(-1, 1)).normalize(), d: R.r(0.52, 0.85) })), q = V(0, 0, 0), o = R() * 40;
   for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); for (const { n, d } of P) { const k = q.dot(n) - d; if (k > 0) q.addScaledVector(n, -k); } const m = 1 + fbm(q.x * 2.5 + o, q.y * 2.5, q.z * 2.5) * rough * 3 + noise(q.x * 11, q.y * 11 + o, q.z * 11) * rough * 0.5; p.setXYZ(i, q.x * m * rx, q.y * m * ry, q.z * m * rz); }
   g = g.toNonIndexed(); g.computeVertexNormals(); return g;

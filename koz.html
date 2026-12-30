@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="koz/style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.webgpu.min.js","three/webgpu":"./vendor/three/three.webgpu.min.js","three/tsl":"./vendor/three/three.tsl.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 <script type="module" src="koz/main.js"></script>
+<script>if (location.protocol === 'https:' || location.search.includes('sw')) navigator.serviceWorker?.register('sw.js').catch(() => {});</script>
 </head>
 <body>
 <div id="game"></div>
@@ -27,6 +28,7 @@
 </div>
 <div id="sub" aria-live="polite"></div>
 <div id="fps"></div>
+<div id="load" hidden>Yüklənir</div>
 <div id="skip">Boşluq: keç</div>
 <div id="choice" hidden></div>
 <div id="note" hidden><p></p><h2></h2><div></div><span><kbd>E</kbd> bağla</span></div>

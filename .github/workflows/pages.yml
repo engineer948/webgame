@@ -19,6 +19,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - run: git ls-tree -r -z HEAD | python3 -c "import sys,json;print(json.dumps({p:m.split()[2] for m,p in (x.split('\t',1) for x in sys.stdin.read().split('\0') if x)},ensure_ascii=False))" > files.json
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
