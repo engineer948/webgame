@@ -1,37 +1,27 @@
 // KÖZ adamları: Bakı oyunundakı MakeHuman bədənləri, üstündə kodla biçilmiş qış bürüncəyi, başlıq və maska.
 import * as THREE from 'three';
-import { positionLocal, positionWorld, normalLocal, vec3, vec4, float, mx_noise_float, uv, smoothstep, sin, mix, normalWorld } from 'three/tsl';
 import { Human, person } from '../src/lib/human.js';
 import { reachHand } from '../src/lib/hold.js';
-import { U, glow } from './gfx.js';
-import { uniform } from 'three/tsl';
-const cloth = new Map(), geo = new Map(), V = THREE.Vector3;
-function wool(color) {
-  if (cloth.has(color)) return cloth.get(color); const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 1, userData: { mirror: true } }), q = uv(), c = new THREE.Color(color), w = sin(q.x.mul(1500)).mul(sin(q.y.mul(1100))).mul(0.06).add(0.97), n = mx_noise_float(vec3(q.mul(14), 2)).mul(0.3).add(0.95), hem = smoothstep(0.86, 1, q.y), S = smoothstep(0.45, 0.95, normalWorld.y.add(mx_noise_float(q.mul(40)).mul(0.25))).mul(0.55).mul(U.snow);
-  m.colorNode = vec4(mix(vec3(c.r, c.g, c.b).mul(w).mul(n).mul(hem.mul(-0.45).add(1)), vec3(0.5, 0.56, 0.65), S), 1); const f = smoothstep(0.25, 1, q.y), t = U.t.mul(2.1); m.positionNode = positionLocal.add(vec3(sin(t.add(q.y.mul(5)).add(q.x.mul(19))), 0, sin(t.mul(1.3).add(q.x.mul(27)))).mul(f.mul(f).mul(0.022).mul(U.wind))); cloth.set(color, m); return m;
+import { outfit, fabric, hotMaterial, headOnly } from './outfit.js';
+const V = THREE.Vector3, FOLK = ['coat', 'shawl', 'cape']; let folk = 0;
+const shade = (hex, lum) => { const c = new THREE.Color(hex), l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; return c.lerp(new THREE.Color(l, l, l), -0.15).multiplyScalar(lum / Math.max(l, 1e-4)); }; // parlaqlığı ortaya gətirir ki, paltar qara ləkə olmasın
+function fit(body, bones, ref) { // paltar ölçü bədəninə biçilib: hər sümük üçün boy nisbəti ilə köçürülür
+  const s = body.height / ref.height; return new THREE.Skeleton(bones, ref.bones.map(([, , p]) => new THREE.Matrix4().makeScale(s, s, s).multiply(new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]))));
 }
-function tailor(body, long) { // bürüncək: duruşdakı bədənin üstünə hörülən qat, sümüklərə bağlanır
-  const key = body.height + ':' + body.female + long; if (geo.has(key)) return geo.get(key); const B = body.bones, id = Object.fromEntries(B.map((b, i) => [b[0], i])), at = (n) => B[id[n]][2], hy = at('Head')[1], sh = at('LeftArm')[1], hip = at('Hips')[1], kn = at('LeftLeg')[1], sx = at('LeftArm')[0], end = long ? 0.16 : kn - 0.05, z0 = at('Spine2')[2] + 0.05;
-  const prof = [[hy + 0.035, 0.085, 0.09], [hy - 0.03, 0.1, 0.11], [sh + 0.06, sx * 0.8, 0.13], [sh + 0.015, sx + 0.055, 0.155], [sh - 0.09, sx + 0.115, 0.19], [sh - 0.26, sx + 0.15, 0.215], [hip + 0.08, sx + 0.16, 0.235], [hip - 0.12, sx + 0.165, 0.25], [(hip + kn) / 2 - 0.05, sx + 0.18, 0.275], [end, sx + (long ? 0.235 : 0.2), long ? 0.34 : 0.3]], R = 40, S = 72, pos = [], u = [], si = [], sw = [], idx = [];
-  const lerp = (f) => { const k = f * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(k)), t = k - i, e = t * t * (3 - 2 * t); return prof[i].map((a, j) => a + (prof[i + 1][j] - a) * (j ? e : t)); };
-  for (let j = 0; j <= R; j++) { const f = j / R, [y, rx, rz] = lerp(f); for (let i = 0; i <= S; i++) { const g = 0.004 + Math.max(0, f - 0.5) * 0.3, a = g + (i / S) * (Math.PI * 2 - g * 2), fold = 1 + (Math.sin(a * 13 + f * 2) * 0.03 + Math.sin(a * 29 + 1) * 0.012) * Math.max(0, f - 0.25) * 1.6, rag = j === R ? Math.sin(a * 37) * 0.02 + Math.sin(a * 91) * 0.012 : 0, x = Math.sin(a) * rx * fold, z = Math.cos(a) * rz * fold + z0; pos.push(x, y + rag, z); u.push(i / S, f); // ön kəsik +z tərəfdədir
-    const side = x > 0 ? 1 : 0, top = Math.min(1, Math.max(0, (y - hip) / (sh - hip))), leg = y < hip ? Math.min(0.62, ((hip - y) / (hip - kn)) * 0.5) * Math.min(1, Math.abs(x) / 0.1) : 0; si.push(id.Spine2, id.Hips, side ? id.LeftUpLeg : id.RightUpLeg, id.Neck); const nk = y > sh + 0.06 ? 0.5 : 0; sw.push(top * (1 - nk), (1 - top) * (1 - leg), leg, top * nk); } }
-  for (let j = 0; j < R; j++) for (let i = 0; i < S; i++) { const a = j * (S + 1) + i, b = a + S + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-  const n0 = pos.length / 3, hc = [0, hy + 0.105, at('Head')[2] + 0.005], HR = 22, HS = 40; // başlıq: üzü açıq
-  for (let j = 0; j <= HR; j++) { const f = j / HR; for (let i = 0; i <= HS; i++) { const b = (i / HS) * Math.PI * 2, open = 0.98 + 0.12 * Math.cos(b), a = open + f * (Math.PI - open), down = Math.max(0, -Math.cos(b)), rr = 0.135 + 0.012 * Math.sin(b * 9) * f, x = Math.sin(a) * Math.sin(b) * (rr - 0.004), y = Math.sin(a) * Math.cos(b) * (rr + 0.028) + down * -0.045 * (1 - f * 0.4) + 0.012, z = Math.cos(a) * (rr + 0.035) - Math.max(0, Math.cos(b)) * f * 0.03 + (1 - f) * 0.035; pos.push(hc[0] + x, hc[1] + y, hc[2] + z); u.push(i / HS, 0.1 + f * 0.2); const k = Math.min(0.5, down * 0.6); si.push(id.Head, id.Neck, 0, 0); sw.push(1 - k, k, 0, 0); } }
-  for (let j = 0; j < HR; j++) for (let i = 0; i < HS; i++) { const a = n0 + j * (HS + 1) + i, b = a + HS + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-  for (const s of ['Left', 'Right']) { const A = at(s + 'Arm'), F = at(s + 'ForeArm'), W = at(s + 'Hand'), P = [new V(...A).lerp(new V(...F), -0.12), new V(...F), new V(...F).lerp(new V(...W), 0.98)], c = new THREE.CatmullRomCurve3([P[0], P[0].clone().lerp(P[1], 0.6), P[1], P[1].clone().lerp(P[2], 0.5), P[2]]), t = new THREE.TubeGeometry(c, 20, 1, 16), p = t.attributes.position, m0 = pos.length / 3; // qollar
-    for (let i = 0; i < p.count; i++) { const k = Math.floor(i / 17) / 20, o = c.getPointAt(k), r = 0.082 - k * 0.026 + (k > 0.9 ? 0.008 : 0) + Math.sin(k * 40) * 0.002, w = Math.min(1, Math.max(0, (k - 0.42) / 0.16)); pos.push(o.x + (p.getX(i) - o.x) * r, o.y + (p.getY(i) - o.y) * r, o.z + (p.getZ(i) - o.z) * r); u.push(t.attributes.uv.getY(i) * 0.4, 0.1 + k * 0.12); si.push(id[s + 'Arm'], id[s + 'ForeArm'], 0, 0); sw.push(1 - w, w, 0, 0); } for (const x of t.index.array) idx.push(m0 + x); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals(); geo.set(key, g); return g;
-}
-let iron = null; const slits = () => { const heat = uniform(1), m = new THREE.MeshBasicNodeMaterial(); m.colorNode = vec4(vec3(1, 0.22, 0.032).mul(heat.mul(5)), 1); glow(m); return [m, heat]; };
 export class Soul extends Human {
-  constructor(scene, who, { color = 0x2b2622, long = false, mask = false } = {}) {
-    super(scene, who); this.setDetail(2); const c = new THREE.SkinnedMesh(tailor(this.body, long), wool(color)); c.bind(this.mesh.skeleton, new THREE.Matrix4()); c.castShadow = c.receiveShadow = true; c.frustumCulled = false; this.root.add(c); this.cloak = c; this.head = this.bones[this.body.bones.findIndex((b) => b[0] === 'Head')];
-    if (mask) { iron ??= new THREE.MeshStandardMaterial({ color: 0x35322f, metalness: 0.85, roughness: 0.42, side: THREE.DoubleSide }); const [slit, heat] = slits(); this.eyes = heat; // Ocaq Evinin adamları: üz yox, dəmir lövhə və köz kimi yarıq
-      const g = new THREE.CylinderGeometry(0.098, 0.08, 0.26, 28, 6, true, -1.25, 2.5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, p.getZ(i) * (1.12 - Math.abs(y) * 0.8) + 0.012 * Math.exp(-((p.getX(i) / 0.02) ** 2))); } g.computeVertexNormals(); const m = new THREE.Mesh(g, iron); m.position.set(0, 0.085, 0.048); m.castShadow = true; this.head.add(m); for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.0055, 0.006), slit); e.position.set(s * 0.034, 0.112, 0.152); e.rotation.y = s * 0.33; this.head.add(e); } }
-    this.play('idle', 0); this.pos = this.root.position; this.arms = 0; this.to = new V(); this.dir = new V(0, 0, 1); this.mixer.update(Math.random() * 6);
+  // kind: 'hero' | 'shawl' | 'cape' | 'coat' | 'guard'; verilməsə özü seçir
+  constructor(scene, who, { color = 0x2b2622, long = false, mask = false, kind = null } = {}) {
+    super(scene, who); const ref = person(0); this.kind = kind ??= mask ? 'guard' : this.body === ref ? 'hero' : FOLK[folk++ % 3]; this.long = long; this.cut = outfit(kind, ref); this.wrap = fit(this.body, this.bones, ref);
+    const add = (geo, mat) => { const c = new THREE.SkinnedMesh(geo, mat); c.bind(this.wrap, new THREE.Matrix4()); c.frustumCulled = false; this.root.add(c); return c; };
+    this.cloak = add(this.cut.geos[0], fabric()); this.cloak.castShadow = this.cloak.receiveShadow = true; this.cloak.userData.tint = shade(color, mask ? 0.115 : 0.175); this.head = this.bones[this.body.bones.findIndex((b) => b[0] === 'Head')];
+    if (mask) { this.eyes = { value: 1 }; this.hot = add(this.cut.hot[0], hotMaterial()); this.hot.userData.heat = this.eyes; } // Ocaq Evinin adamları: üz yox, dəmir lövhə və köz kimi yarıq
+    this.level = -1; this.setDetail(2); this.play('idle', 0); this.pos = this.root.position; this.arms = 0; this.to = new V(); this.dir = new V(0, 0, 1); this.mixer.update(Math.random() * 6);
   }
+  // 0 yaxın, 1 orta, 2 uzaq
+  setLod(l) { this.lodSet = true; this.detail(l); }
+  setDetail(l) { if (!this.lodSet) this.detail(2 - l); } // köhnə çağırış: 2 yaxın … 0 uzaq; setLod işlədiləndən sonra susur
+  detail(l) { if (l === this.lod || !this.cut) return; this.lod = l; this.level = 2 - l; this.mesh.geometry = headOnly(this.body, this.kind)[2 - l]; this.mesh.castShadow = l < 2; this.cloak.geometry = this.cut.geos[l]; if (this.hot) this.hot.geometry = this.cut.hot[l]; }
+  dispose() { this.wrap.dispose(); super.dispose(); }
   face(x, z) { this.root.rotation.y = Math.atan2(x - this.pos.x, z - this.pos.z); return this; }
   put(x, y, z, a = 0) { this.pos.set(x, y, z); this.root.rotation.y = a; return this; }
   walkTo(x, z, dt, speed = 1.35) { const dx = x - this.pos.x, dz = z - this.pos.z, d = Math.hypot(dx, dz); if (d < 0.08) { this.play('idle', 0.3); return true; } const s = Math.min(d, speed * dt); this.pos.x += (dx / d) * s; this.pos.z += (dz / d) * s; this.root.rotation.y = Math.atan2(dx, dz); this.play(speed > 2 ? 'run' : 'walk', 0.25); return false; }

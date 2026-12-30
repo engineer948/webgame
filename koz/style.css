@@ -39,3 +39,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @keyframes rise{from{opacity:0}}
 #skip{position:fixed;z-index:3;right:clamp(20px,3.4vw,54px);bottom:3.4vh;font-size:16px;opacity:0}.skip[data-mode=cine] #skip{opacity:.6}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#choice{position:fixed;z-index:6;left:50%;bottom:24vh;transform:translateX(-50%);display:flex;gap:14px}
+#choice[hidden],#report[hidden]{display:none}
+#choice button{display:flex;gap:14px;align-items:center;font:300 24px/1.2 Spectral,serif;color:#f1e6d8;background:rgba(10,9,9,.78);border:1px solid rgba(241,230,216,.28);border-radius:3px;padding:14px 22px;cursor:pointer}
+#choice button:hover,#choice button:focus-visible{background:#f1e6d8;color:#120e0c;outline:none}
+#choice b{font-weight:600;color:#ff9a52}#choice button:hover b,#choice button:focus-visible b{color:#a33a08}
+#report{position:fixed;inset:0;z-index:7;background:#e9ecec;color:#16191a;display:grid;align-content:center;justify-content:center;gap:34px}
+#report h2{margin:0;font:600 34px/1.2 Spectral,serif}
+#report dl{margin:0;display:grid;grid-template-columns:260px minmax(0,460px);column-gap:36px;row-gap:15px;font:300 22px/1.35 Spectral,serif;min-height:400px;align-content:start}
+#report dt{color:#5a6466}#report dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}

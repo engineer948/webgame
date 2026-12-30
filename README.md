@@ -58,7 +58,7 @@ Adamlar MakeHuman (CC0) ilə qurulur. Menyudakı "Personajını yarat" düyməsi
 ## İki oyun, bir sayt
 
 - `index.html`: oyun seçimi. `baki.html`: Bakı (kodu `src/`). `koz.html`: KÖZ (kodu `koz/`).
-- KÖZ: `gfx.js` render, materiallar, səma, qar, alov; `world.js` küçə, ev, Ocaq Evi, giriş mənzərələri; `people.js` palto və maskalar; `story.js` giriş animasiyası və iki fəsil; `combat.js` silahlar, döyüş, düşmənlərin ağlı; `arms.js` silah modelləri; `hud.js` göstəricilər; `audio.js` sintez səslər; `main.js` idarə və dövr.
+- KÖZ: `gfx.js` render, materiallar, səma, qar, alov; `world.js` küçə, ev, Ocaq Evi, giriş mənzərələri; `people.js` palto və maskalar; `story.js` giriş animasiyası və iki fəsil; `combat.js` silahlar, döyüş, düşmənlərin ağlı; `arms.js` silah modelləri; `hud.js` göstəricilər; `town.js` binalar, `house.js` Ocaq Evi, `things.js` küçə və otaq əşyaları, `outfit.js` geyimlər, `light.js` mühit işığı və daş döşəmə; `audio.js` sintez səslər; `main.js` idarə və dövr.
 - `src/lib`-dəki bədənlər, IK və memarlıq hissələri ortaqdır. `koz.html?webgl` WebGL2 ilə, `?q=0..3` qrafika səviyyəsi ilə açır.
 - KÖZ döyüşü: sol düymə vur/at, sağ düymə qorun/nişan al, boşluq yayın, 1 2 3 silah, R doldur, Q közlə isin, C çömbəl.
 - KÖZ render: PBR teksturalar (normal, kələ-kötürlük, hündürlük), güzgü əksi, kölgəli həcm işığı, yalnız işıq saçan səthlərdən bloom, səhnəyə görə rəng korreksiyası, GTAO, SMAA.

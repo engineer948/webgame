@@ -8,7 +8,7 @@ import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 
 // Qrafika səviyyəsi: 0 Aşağı, 1 Orta, 2 Yüksək, 3 Ultra
 export const LEVELS = ['Aşağı', 'Orta', 'Yüksək', 'Ultra'], Q = { level: Math.min(3, Math.max(0, Number(new URLSearchParams(location.search).get('q') ?? localStorage.getItem('koz-q') ?? 2) || 0)) };
-const PICK = { ao: [0, 1, 1, 1], volume: [0, 0, 1, 1], steps: [0, 0, 14, 24], mirror: [0, 0.35, 0.5, 0.8], shadow: [1024, 1024, 2048, 4096], pixels: [1.4e6, 2.4e6, 4.2e6, 9e6], snow: [2500, 5000, 7000, 10000] };
+const PICK = { near: [4, 9, 15, 26], ao: [0, 1, 1, 1], volume: [0, 0, 1, 1], steps: [0, 0, 14, 24], mirror: [0, 0.35, 0.5, 0.8], shadow: [1024, 1024, 2048, 4096], pixels: [1.4e6, 2.4e6, 4.2e6, 9e6], snow: [2500, 5000, 7000, 10000] };
 export const opt = (k) => PICK[k][Q.level];
 export const U = { // bütün dünyaya ortaq ədədlər
   t: uniform(0), life: uniform(1), sun: uniform(new THREE.Vector3(0, 0.3, -1).normalize()), fog: uniform(new THREE.Color(0x0b1420)), dens: uniform(0.016), glow: uniform(new THREE.Vector3(0, 6, -96)), glowK: uniform(0), snow: uniform(1), fall: uniform(1),
@@ -34,7 +34,7 @@ export function surface(t, { size = 3, rough = 0.85, metal = 0, soot = 0.5, snow
 // Yer: ayaqla tapdanmış qar; ocaq yananda əriyir, altından yaş daş çıxır
 export function ground(t, scene) {
   const mirror = opt('mirror') ? reflector({ resolutionScale: opt('mirror'), bounces: false }) : null; if (mirror) { mirror.target.rotateX(-Math.PI / 2); mirror.target.position.y = 0.03; scene.add(mirror.target);
-    const base = mirror.reflector ?? mirror._reflectorBaseNode, up = base.updateBefore.bind(base), off = []; base.updateBefore = (f) => { scene.traverseVisible((o) => { const x = o.material; if (o.isMesh && x.isMeshStandardNodeMaterial | x.isMeshStandardMaterial && !x.userData.mirror) off.push(o); }); for (const o of off) o.visible = false; const r = up(f); for (const o of off) o.visible = true; off.length = 0; return r; }; } // əksdə yalnız binalar, adamlar və odlar
+    const base = mirror.reflector ?? mirror._reflectorBaseNode, up = base.updateBefore.bind(base), off = []; base.updateBefore = (f) => { scene.userData.mirror?.(true); scene.traverseVisible((o) => { const x = o.material; if (o.isMesh && x.isMeshStandardNodeMaterial | x.isMeshStandardMaterial && !x.userData.mirror) off.push(o); }); for (const o of off) o.visible = false; const r = up(f); for (const o of off) o.visible = true; off.length = 0; scene.userData.mirror?.(false); return r; }; } // əksdə yalnız binalar, adamlar və odlar
   const m = new THREE.MeshStandardNodeMaterial(), q = P.xz.div(3.4), c = texture(t.d, q).rgb.mul(2.6), gt = texture(t.n, q), v = gt.xy.mul(2).sub(1), path = attribute('path', 'float'), n1 = mx_noise_float(P.xz.mul(2.1)), n2 = mx_noise_float(P.xz.mul(9)), k = melted(), bare = max(k, smoothstep(0.55, 0.95, path.add(n1.mul(0.3)).add(n2.mul(0.12))).mul(0.5));
   const G = attribute('normal', 'vec3'), sn = vec3(n1.mul(0.08).add(mx_noise_float(P.xz.mul(23)).mul(0.07)).add(n2.mul(0.05)), 0, mx_noise_float(P.xz.mul(2.7).add(31)).mul(0.08).add(mx_noise_float(P.xz.mul(26).add(9)).mul(0.07))), puddle = smoothstep(-0.05, 0.3, mx_noise_float(P.xz.mul(0.8).add(7))).mul(k);
   const ice = smoothstep(0.02, 0.3, mx_noise_float(P.xz.mul(vec2(0.55, 0.22)).add(17)).add(path.mul(0.32)).sub(0.12)).mul(smoothstep(0.45, 0.85, path)).mul(k.oneMinus()); // cığırda buz bağlamış yerlər
@@ -49,7 +49,7 @@ export const glow = (m, k = 1) => { const c = m.colorNode; return extra(m, mrt({
 export const plain = (color, o = {}) => new THREE.MeshStandardNodeMaterial({ color, roughness: 0.8, side: THREE.DoubleSide, ...o });
 
 // Şüşəsiz qara pəncərə, bir neçəsinin dərinliyində zəif köz işığı
-export function windowMat() { const m = new THREE.MeshStandardNodeMaterial({ color: 0x05070a, roughness: 0.6 }), id = P.div(vec3(3.4, 3.4, 3.4)).floor(), h = hash(id.x.add(id.y.mul(57)).add(id.z.mul(131)).add(4000)); m.emissiveNode = vec3(1, 0.34, 0.08).mul(step(h, U.lit)).mul(sin(U.t.mul(2.3).add(h.mul(900))).mul(0.25).add(0.75)).mul(0.9); return m; }
+export function windowMat() { const m = new THREE.MeshStandardNodeMaterial({ color: 0x05070a, roughness: 0.6 }), id = P.div(vec3(3.4, 3.4, 3.4)).floor(), h = hash(id.x.add(id.y.mul(57)).add(id.z.mul(131)).add(4000)); m.side = THREE.DoubleSide; m.colorNode = vec4(attribute('color', 'vec3').mul(vec3(0.02, 0.028, 0.04)), 1); m.roughnessNode = float(0.16); m.emissiveNode = vec3(1, 0.34, 0.08).mul(attribute('color', 'vec3').r).mul(step(h, U.lit)).mul(sin(U.t.mul(2.3).add(h.mul(900))).mul(0.25).add(0.75)).mul(0.9); return m; }
 // Köz: içindən yanan çatlaqlar
 export function emberMat(heat) { const m = new THREE.MeshStandardNodeMaterial({ color: 0x14100e, roughness: 0.95 }), p = P.mul(21), n = abs(mx_noise_float(p)).oneMinus(), n2 = mx_noise_float(P.mul(9).add(vec3(0, U.t.mul(0.25), 0))).mul(0.5).add(0.5), k = pow(n, 8).mul(n2.mul(1.5).add(0.25)).mul(heat); m.emissiveNode = mix(vec3(0.9, 0.06, 0.008), vec3(1, 0.36, 0.06), k.clamp(0, 1)).mul(k).mul(5.5); return m; }
 
