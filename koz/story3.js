@@ -5,6 +5,7 @@ import { height } from './world.js';
 import { Soul, person } from './people.js';
 import { Lab, LAB } from './lab.js';
 import { Outside, OUT } from './outside.js';
+import { chapter4, leaveLow } from './story4.js';
 import { setStage } from './story.js';
 const V = THREE.Vector3, at = (x, y, z) => new V(LAB + x, y, z), ease = (t) => t * t * (3 - 2 * t), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
@@ -37,7 +38,7 @@ export function enterLab(G) {
   const W = G.world; G.inLab = true; G.labPower = 1; W.street.visible = W.vista.visible = false; G.fires.list.length = 0; for (const p of G.cast) p.root.visible = false; for (const s of G.crew) s.root.visible = !!s.bed; G.lab.root.visible = true; G.lab.door(0); G.lab.lid(0); W.boxes.push(G.lab.doorWall); G.sky.visible = false; G.wagon.visible = false;
   U.snow.value = U.fall.value = 0; U.fog.value.set(0x9aa6aa); U.dens.value = 0.008; U.glowK.value = 0; G.scene.environmentIntensity = 0.3; grade('lab'); Object.assign(G.snd.level, { wind: 0, pad: 0.06, fire: 0 }); G.combat.reset(); G.warmth = 1; G.embers = 0;
 }
-export function leaveLab(G) { if (G.out) G.out.root.visible = G.outOn = false; if (G.crew) { for (const s of G.crew) s.root.visible = false; } G.sky.visible = true; G.scene.environmentIntensity = 0.55; bar(true); if (!G.inLab) return; G.inLab = G.fp = false; G.lab.root.visible = false; for (const s of G.crew) s.root.visible = false; const i = G.world.boxes.indexOf(G.lab.doorWall); if (i >= 0) G.world.boxes.splice(i, 1); }
+export function leaveLab(G) { leaveLow(G); if (G.out) G.out.root.visible = G.outOn = false; if (G.crew) { for (const s of G.crew) s.root.visible = false; } G.sky.visible = true; G.scene.environmentIntensity = 0.55; bar(true); if (!G.inLab) return; G.inLab = G.fp = false; G.lab.root.visible = false; for (const s of G.crew) s.root.visible = false; const i = G.world.boxes.indexOf(G.lab.doorWall); if (i >= 0) G.world.boxes.splice(i, 1); }
 
 export function* chapter3(G, keep) {
   const { world: W, snd, fires: F, combat: C } = G, A = G.aras; setStage(G); G.elay.root.visible = false; W.blanket.scale.y = 0.3; W.heat.stove.value = 0; G.stoveFire.size = 0; for (const p of G.guards) p.root.visible = false; const h = W.hearth; [[0, 0, 2.3], [-0.25, 0.18, 1.5], [0.24, 0.1, 1.3]].forEach(([x, z, s]) => F.add(h.x + x, h.y, h.z + z, s, 0.8)); W.heat.hearth.value = 1.3; G.hearthLit = true; U.melt.array[0].set(h.x, 0, h.z, 10.5); snd.level.wind = 0.7; snd.level.pad = 0.2;
@@ -75,10 +76,12 @@ export function* lab(G) {
 }
 
 export function* outside(G) { // bayır
-  yield* G.load('out', () => { G.out = new Outside(G.scene); }); leaveLab(G); setStage(G); const { world: W, snd } = G, o = (x, y, z) => new V(OUT + x, y, z), A = G.aras, line = [...G.poor, ...G.crew]; W.street.visible = W.vista.visible = false; G.fires.list.length = 0; for (const p of G.cast) p.root.visible = false; G.out.root.visible = G.outOn = true; G.sky.visible = false; U.snow.value = U.fall.value = 0; U.fog.value.set(0x0b2026); U.dens.value = 0.0032; U.glowK.value = 0; G.scene.environmentIntensity = 0.05; grade('lab'); snd.level.wind = 0.5; snd.level.pad = 0.7;
+  yield* G.load('out', () => { G.out = new Outside(G.scene); }); leaveLab(G); setStage(G); const { world: W, snd } = G, o = (x, y, z) => new V(OUT + x, y, z), A = G.aras, line = [...G.poor, ...(G.crew ?? [])]; W.street.visible = W.vista.visible = false; G.fires.list.length = 0; for (const p of G.cast) p.root.visible = false; G.out.root.visible = G.outOn = true; G.sky.visible = false; U.snow.value = U.fall.value = 0; U.fog.value.set(0x0b2026); U.dens.value = 0.0032; U.glowK.value = 0; G.scene.environmentIntensity = 0.05; grade('lab'); snd.level.wind = 0.5; snd.level.pad = 0.7;
   const tone = () => { G.sun.color.set(0x8fdcff); G.sun.intensity = 0.5; G.hemi.intensity = 0.8; G.light(0, o(0, 2.4, 7), 0xe8f4ff, 26); G.light(1, o(-3.4, 2.5, -6), 0x58d6ff, 14); G.light(2, o(3.4, 2.5, -14), 0x58d6ff, 14); }, march = (dt) => line.forEach((p, i) => { p.pos.z -= dt * 1.15; if (p.pos.z < -60) p.pos.z += 56; }); G.sunDir = new V(-0.3, 0.6, -0.5).normalize();
   line.forEach((p, i) => { p.warm = false; p.root.visible = true; p.root.rotation.set(0, Math.PI, 0); p.put(OUT + (i % 2 ? 1.5 : -1.5), 0, -5 - Math.floor(i / 2) * 7, Math.PI); p.play('walk', 0); p.setDetail(1); p.action.time = 0.2; }); snd.boom(); G.fade(0, 2.4);
   G.talk([[2.6, 'Aras', 'Bu... hansı dünyadır?', 3], [7.4, 'Səsucaldan', 'Sakit olun. Hər şey qaydasındadır.', 3.4]]); yield* G.shot(12, o(0, 1.66, 5.6), o(0, 1.7, 2.6), o(0, 2.2, -20), o(0, 14, -60), 60, (t, s, dt) => { tone(); march(dt); });
   A.root.visible = true; A.put(OUT, 0, 0.4, Math.PI); A.play('idle', 0); G.talk([[1, 'Səsucaldan', 'Subyekt 417 simulyasiyadan çıxıb. Tapın və müalicəyə qaytarın.', 4.4], [7.4, 'Aras', 'Deməli, əsl dünya da belədir.', 3]]); yield* G.shot(14, o(1.0, 1.8, 2.9), o(2.2, 3.3, 6.7), o(-0.2, 1.5, -4), o(0, 5, -60), 54, (t, s, dt) => { tone(); march(dt); });
-  G.fade(1, 2); yield 2.4; for (const p of line) p.name = ''; G.title('KÖZ', 'Birinci hissənin sonu. Ardı gələcək'); snd.level.pad = 0.2; yield 7; G.done();
+  // hamı eyni anda dayanıb ona dönür
+  snd.empty(); snd.level.pad = 0.1; line.forEach((p, i) => { p.put(OUT + (i % 2 ? 1 : -1) * (0.9 + (i % 3) * 0.6), 0, -4.6 - Math.floor(i / 2) * 1.7).face(A.pos.x, A.pos.z); p.play('idle', 0); }); G.talk([[1.4, 'Yoldan keçənlər', 'Sakit ol, 417.', 2.6], [5, 'Aras', 'Yox.', 1.4]]); yield* G.shot(7, o(0, 1.7, -0.6), o(0, 1.68, -1.5), o(0, 1.6, -9), o(0, 1.6, -9), 40, tone);
+  snd.noise(1.8, 400, 0.35); G.fade(1, 0.4); yield 1.6; for (const p of line) p.name = ''; yield* chapter4(G);
 }
