@@ -24,11 +24,12 @@ export async function textures(names) {
 }
 // Dünya koordinatı ilə döşənən foto tekstura + üfüqi səthlərdə qar + his
 export function surface(t, { size = 3, rough = 0.85, metal = 0, soot = 0.5, snow = true, nk = 0.8 } = {}) {
-  const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide }), q0 = mix(vec2(dot(P, T), P.y), P.xz, flat).div(size), eye = cameraPosition.sub(P).normalize(), slant = vec2(dot(eye, T), eye.y).div(abs(dot(eye, N)).add(0.35)), near = smoothstep(14, 5, cameraPosition.sub(P).length());
+  if (metal) nk = 0; // dəmirin normal xəritəsi dalğalı lövhədəndir, əyri hissələrdə halqa verir
+  const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide }), q0 = mix(vec2(metal ? P.x.add(P.z) : dot(P, T), P.y), P.xz, flat).div(size), eye = cameraPosition.sub(P).normalize(), slant = vec2(dot(eye, T), eye.y).div(abs(dot(eye, N)).add(0.35)), near = smoothstep(14, 5, cameraPosition.sub(P).length());
   const hq = t.h ? texture(t.h, q0).r : float(0.6), q = t.h ? q0.add(slant.mul(hq.sub(0.6)).mul(0.035 / size).mul(near).mul(flat.oneMinus())) : q0, c = texture(t.d, q).rgb.mul(3.4), nt = texture(t.n, q), v = nt.xy.mul(2).sub(1), cavity = t.h ? smoothstep(0.1, 0.62, texture(t.h, q).r).mul(0.45).add(0.55) : float(1); // paralaks, normal, pürüzlülük, çuxur kölgəsi
   const dirt = mix(float(1), smoothstep(-0.7, 0.75, mx_noise_float(P.mul(vec3(0.5, 0.17, 0.5)))).mul(0.8).add(0.2), soot), base = attribute('color', 'vec3').mul(c).mul(dirt).mul(cavity);
   const S = snow ? smoothstep(0.42, 0.75, N.y.add(v.y.mul(0.1)).add(mx_noise_float(P.mul(1.7)).mul(0.22))).mul(inRoom.oneMinus()).mul(U.snow).mul(melted().oneMinus()) : float(0);
-  m.colorNode = vec4(mix(base, snowCol, S), 1); m.roughnessNode = mix(nt.z.mul(rough * 1.15).add(metal * 0.05).clamp(0.12, 1), float(0.95), S); m.metalnessNode = float(metal).mul(S.oneMinus());
+  m.colorNode = vec4(mix(base, snowCol, S), 1); m.roughnessNode = mix((metal ? mx_noise_float(P.mul(9)).mul(0.22).add(1) : nt.z.mul(1.15)).mul(rough).add(metal * 0.05).clamp(0.12, 1), float(0.95), S); m.metalnessNode = float(metal).mul(S.oneMinus());
   m.normalNode = cameraViewMatrix.mul(vec4(N.add(T.mul(v.x.mul(nk).mul(S.oneMinus()))).add(vec3(v.x.mul(flat).mul(nk), v.y.mul(-nk).mul(flat.oneMinus()), v.y.mul(flat).mul(nk)).mul(S.oneMinus())), 0)).xyz.normalize(); return m;
 }
 // Yer: ayaqla tapdanmış qar; ocaq yananda əriyir, altından yaş daş çıxır
