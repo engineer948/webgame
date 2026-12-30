@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { uv, vec3, vec4, attribute, smoothstep } from 'three/tsl';
 import { reachHand } from '../src/lib/hold.js';
 import { height } from './world.js';
-import { glow } from './gfx.js';
+import { glow, many } from './gfx.js';
 import * as arms from './arms.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, UP = new V(0, 1, 0), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, sm = (t) => t * t * (3 - 2 * t), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const v = new V(), w = new V(), d = new V(), q = new Q(), q2 = new Q();
@@ -34,7 +34,7 @@ class Trail { // qızmış ucun havada qoyduğu iz
 }
 const O = new THREE.Object3D();
 class Shards { // zərbə qığılcımları və közlər
-  constructor(scene, n = 260) { const m = new THREE.MeshBasicNodeMaterial({ fog: false }); m.colorNode = vec4(vec3(1, 0.3, 0.05).mul(6), 1); glow(m); this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, n); this.mesh.frustumCulled = false; scene.add(this.mesh); this.l = Array.from({ length: n }, () => ({ t: 0, p: new V(), v: new V(), s: 0 })); this.i = 0; }
+  constructor(scene, n = 260) { const m = new THREE.MeshBasicNodeMaterial({ fog: false }); m.colorNode = vec4(vec3(1, 0.3, 0.05).mul(6), 1); glow(m); this.mesh = many(new THREE.BoxGeometry(1, 1, 1), m, n); this.mesh.frustumCulled = false; scene.add(this.mesh); this.l = Array.from({ length: n }, () => ({ t: 0, p: new V(), v: new V(), s: 0 })); this.i = 0; }
   burst(p, n, k = 1, dir) { for (let i = 0; i < n; i++) { const o = this.l[(this.i = (this.i + 1) % this.l.length)]; o.t = o.T = 0.25 + Math.random() * 0.55 * k; o.p.copy(p); o.v.set(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).normalize().multiplyScalar((1.5 + Math.random() * 5) * k); if (dir) o.v.addScaledVector(dir, 2.5 * k); o.s = (0.006 + Math.random() * 0.012) * (0.7 + k * 0.4); } }
   update(dt) { let live = 0; this.l.forEach((o, i) => { if (o.t > 0) { live++; o.t -= dt; o.v.y -= 9 * dt; o.p.addScaledVector(o.v, dt); const y = height(o.p.x, o.p.z); if (o.p.y < y) { o.p.y = y; o.v.multiplyScalar(0.3); o.v.y *= -0.6; } O.position.copy(o.p); O.lookAt(w.copy(o.p).add(o.v)); const s = o.s * clamp((o.t / o.T) * 2); O.scale.set(s, s, s * (1 + o.v.length() * 1.6)); } else O.scale.setScalar(1e-6); O.updateMatrix(); this.mesh.setMatrixAt(i, O.matrix); }); this.mesh.visible = live > 0; this.mesh.instanceMatrix.needsUpdate = true; }
 }

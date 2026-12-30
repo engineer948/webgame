@@ -1,5 +1,6 @@
 // Mühit işığı və küçə döşəməsi: metal və daş göyü, ocağı əks etdirir; cığırda hər daş ayrıca modeldir.
 import * as THREE from 'three';
+import { many } from './gfx.js';
 import { vec3, vec4, positionLocal, smoothstep, mix, pow, max, dot } from 'three/tsl';
 import { height } from './world.js';
 // Kiçik virtual səma: üst soyuq göy, küçənin sonu isti, yer qar kimi açıq
@@ -15,6 +16,6 @@ function sett(n) { // bir küçə daşı: köhnəlmiş, kənarları yumru, üst�
 export function setts(material) { // yelpik cərgələr; qar yalnız tapdanan yerdə nazikdir
   const V = 4, geo = Array.from({ length: V }, () => sett(5)), cells = {}, O = new THREE.Object3D(), C = new THREE.Color(), out = new THREE.Group(), put = (x, z, a, lift) => { const key = Math.floor(-z / 13) + '|' + Math.floor(rnd() * V); (cells[key] ??= []).push([x, z, a, lift, R(0.15, 0.2), R(0.18, 0.215), R(0.72, 1.08)]); };
   for (let z = 9; z > -82; z -= 0.2) { const mid = Math.sin(z * 0.12) * 0.7, half = z < -56 && z > -70 ? 6.5 : 1.75, off = rnd() * 0.18; for (let x = -half; x < half; x += 0.182) { const X = mid * (half > 2 ? 0 : 1) + x + off, e = Math.abs(X - mid) / 1.5, path = Math.exp(-e * e); if (Math.hypot(X, z + 63) < 1.2) continue; put(X, z - Math.cos((x / 1.3) * Math.PI) * 0.09, R(-0.06, 0.06), path); } }
-  for (const key in cells) { const L = cells[key], o = new THREE.InstancedMesh(geo[+key.split('|')[1]], material, L.length); L.forEach(([x, z, a, k, sx, sz, tone], i) => { O.position.set(x, height(x, z) - 0.092 + k * 0.034 + R(-0.007, 0.007), z); O.rotation.set(R(-0.03, 0.03), a, R(-0.03, 0.03)); O.scale.set(sx, 0.16, sz); O.updateMatrix(); o.setMatrixAt(i, O.matrix); o.setColorAt(i, C.setRGB(0.42 * tone, 0.41 * tone, 0.42 * tone)); }); o.receiveShadow = true; o.computeBoundingSphere(); o.matrixAutoUpdate = false; out.add(o); }
+  for (const key in cells) { const L = cells[key], o = many(geo[+key.split('|')[1]], material, L.length); L.forEach(([x, z, a, k, sx, sz, tone], i) => { O.position.set(x, height(x, z) - 0.092 + k * 0.034 + R(-0.007, 0.007), z); O.rotation.set(R(-0.03, 0.03), a, R(-0.03, 0.03)); O.scale.set(sx, 0.16, sz); O.updateMatrix(); o.setMatrixAt(i, O.matrix); o.setColorAt(i, C.setRGB(0.42 * tone, 0.41 * tone, 0.42 * tone)); }); o.receiveShadow = true; o.computeBoundingSphere(); o.matrixAutoUpdate = false; out.add(o); }
   return out;
 }
